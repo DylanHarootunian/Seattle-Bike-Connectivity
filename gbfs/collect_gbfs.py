@@ -27,7 +27,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 URL = "https://data.lime.bike/api/partners/v1/gbfs/seattle/free_bike_status.json"
-UA = "cet513-seattle-bike-connectivity/1.0 (student project)"
+UA = "python-data-collector/1.0"
 COLS = ["ts", "bike_id", "lat", "lon", "vehicle_type", "is_reserved", "is_disabled"]
 TZ = ZoneInfo("America/Los_Angeles")
 
