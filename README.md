@@ -1,6 +1,137 @@
 # Seattle-Bike-Connectivity
 Identifying the Minimum Set of New Links Required to Connect a Disjointed Bicycle Network.
 
+## What is here
+
+| Path | What it is |
+|---|---|
+| `model/connect_network.ipynb` | The model: three methods, Pyomo + Gurobi |
+| `model/results/` | Results table, chosen links with street names, maps |
+| `verticies.csv` | Trail points (Sophia's data) |
+| `trail_connectivity.ipynb` | Sophia's original straight-line version |
+| `data/osm/` | Seattle streets and bike lanes from OpenStreetMap, trimmed and compressed |
+| `scripts/seattle_bike_osm.py` | Script that downloaded the OSM data |
+| `gbfs/`, branch `gbfs-data` | Lime bike data collection (not used in the model yet) |
+
+## The model
+
+Pieces of the network that do not touch are treated as nodes, and candidate links between them
+are possible new lanes. The model picks the cheapest links that connect every piece.
+
+**Links follow streets.** Dijkstra first finds the cheapest OSM street route between each pair of
+pieces, without passing through a third piece. So following streets is built into the candidate
+links and is not a constraint in the optimization. Driveways, parking aisles and private streets
+are left out, and one-way rules are ignored.
+
+**Symbols**
+
+| Symbol | Meaning |
+|---|---|
+| V | pieces; k is the number of pieces; r is the root (largest piece) |
+| E | candidate links {i,j}; A is both directions of every link |
+| P_e | street edges on the route of link e |
+| L_s | length of street edge s in meters |
+| a_e | meters from the trails to the street at both ends of link e (up to 60 m each) |
+| x_e | 1 if link e is built, 0 if not |
+| f_ij | flow from i to j, used only to force connectivity |
+
+### Method A: Sophia's trails only
+
+V = the trail pieces. Every meter of new lane costs 1, and existing OSM lanes get no credit.
+
+```
+obj:
+min   sum_{e in E} c_e x_e        where  c_e = a_e + sum_{s in P_e} L_s
+
+s.t.
+sum_{(i,v) in A} f_iv - sum_{(v,j) in A} f_vj = 1          for all v in V, v != r
+sum_{(i,r) in A} f_ir - sum_{(r,j) in A} f_rj = -(k-1)
+f_ij + f_ji <= (k-1) x_e                                    for all e = {i,j} in E
+sum_{e in E} x_e = k-1
+x_e in {0,1}                                                for all e in E
+f_ij >= 0                                                   for all (i,j) in A
+```
+
+### Method B: Sophia's trails, OSM trails and protected lanes free
+
+V = the trail pieces, as in A. Street edges that are OSM trails or protected lanes cost 0.
+
+```
+obj:
+min   sum_{e in E} c_e x_e        where  c_e = a_e + sum_{s in P_e} w_s L_s
+                                         w_s = 0 if s is an OSM trail or protected lane
+                                         w_s = 1 otherwise
+
+s.t.
+sum_{(i,v) in A} f_iv - sum_{(v,j) in A} f_vj = 1          for all v in V, v != r
+sum_{(i,r) in A} f_ir - sum_{(r,j) in A} f_rj = -(k-1)
+f_ij + f_ji <= (k-1) x_e                                    for all e = {i,j} in E
+sum_{e in E} x_e = k-1
+x_e in {0,1}                                                for all e in E
+f_ij >= 0                                                   for all (i,j) in A
+```
+
+### Method C: OSM trails and protected lanes
+
+V = connected pieces of OSM trails and protected lanes inside the city, at least 500 m long.
+Trails are already on the street graph, so there is no a_e.
+
+```
+obj:
+min   sum_{e in E} c_e x_e        where  c_e = sum_{s in P_e} w_s L_s
+                                         w_s = 0 if s is an OSM trail or protected lane
+                                         w_s = 1 otherwise
+
+s.t.
+sum_{(i,v) in A} f_iv - sum_{(v,j) in A} f_vj = 1          for all v in V, v != r
+sum_{(i,r) in A} f_ir - sum_{(r,j) in A} f_rj = -(k-1)
+f_ij + f_ji <= (k-1) x_e                                    for all e = {i,j} in E
+sum_{e in E} x_e = k-1
+x_e in {0,1}                                                for all e in E
+f_ij >= 0                                                   for all (i,j) in A
+```
+
+In all three, the first two constraints send one unit of flow from the root to every other piece, the
+third allows flow only on built links, and the fourth makes the result a tree. This is a minimum
+spanning tree over the candidate links, and the notebook checks it against one.
+
+## Results (basic weights: 1 per meter of new lane, 0 on free lanes)
+
+| Method | Pieces | New links | New lanes |
+|---|---|---|---|
+| A. Sophia's trails only | 29 | 28 | 28.0 km |
+| B. Sophia's trails, OSM trails and protected lanes free | 29 | 28 | 12.3 km |
+| C. OSM trails and protected lanes | 41 | 40 | 31.6 km |
+
+All solved to optimality. A and B leave out one 80 m trail piece and C leaves out one 973 m piece,
+because no street route reaches them. Sharrows, painted lanes and signed bike streets are not counted
+as existing. Method B is a comparison: the OSM lanes it uses still need checking (see to-do).
+
+Run `model/connect_network.ipynb` from the `model/` folder with Pyomo and a licensed Gurobi.
+Set `WEIGHTS = "road_type"` to use the placeholder road-type factors instead.
+
+## To-do
+
+1. Add demand weights based on the GBFS data.
+2. Replace the basic 1/0 street weights with better ones. The road-type factors are made up.
+3. Make new links follow natural street corridors instead of zigzagging. Basic weights already cut
+   sharp turns a lot (method A: 4.5 to 1.5 per km), and a turn penalty in the routing is a next step.
+4. Match links to real street names. `chosen_links.csv` lists OSM names; unnamed streets are missing.
+5. Look into method B: the OSM trails and protected lanes are fragmented, and some may be mis-tagged.
+6. Partial credit for upgrading painted lanes, which currently cost the same as a street with no lane.
+
+**Stretch goals:** elevation (slope) and street condition in the link costs.
+
+## Notes on the data
+
+* **OSM:** `data/osm/` keeps only the columns the model needs. Streets tagged only `cycleway=separate`
+  are not counted as protected, because that tag means the lane is mapped as its own line.
+  Data © OpenStreetMap contributors, under the
+  [Open Database License](https://opendatacommons.org/licenses/odbl/).
+* **OSM GPS traces were checked and not used.** Of 4,684 track segments, 4,397 were car
+  driver-assist logs and only 63 (197 km) looked like possible bike rides, most of them judged by
+  speed alone. That is too few for edge weights. The traces are not in this repo.
+
 ## Lime GBFS bike data
 
 Snapshots of where Lime's available (parked) bikes are in Seattle, collected on

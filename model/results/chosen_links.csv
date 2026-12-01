@@ -1,0 +1,97 @@
+method,piece_a,piece_b,cost,new_m,streets
+A_trails_only,0,7,152,152,4th Avenue North;Fremont Avenue North
+A_trails_only,0,8,2225,2225,Northwest 46th Street > Shilshole Avenue Northwest > 24th Avenue Northwest > Northwest 54th Street
+A_trails_only,0,12,5584,5584,Lakeside Place Northeast > Northeast 123rd Street;Lakeside Place Northeast > Northeast 123rd Street > Sand Point Way Northeast > Northeast 125th Street > Roosevelt Way Northeast > Northeast 130th Street > North 130th Street > Interurban Trail
+A_trails_only,0,22,57,57,Rainier Vista Northeast
+A_trails_only,0,25,720,720,Northeast 58th Street > Northeast 58th Street;Ravenna Avenue Northeast > Northeast Ravenna Boulevard > Ravenna Avenue Northeast > Northeast 54th Street > Ravenna Place Northeast
+A_trails_only,1,11,621,621,South Holgate Street;Beacon Avenue South > South Holgate Street
+A_trails_only,1,29,26,26,
+A_trails_only,2,9,96,96,Southwest Spokane Street
+A_trails_only,3,18,461,461,East Hamlin Street > Montlake Boulevard East > Montlake Boulevard Northeast;Montlake Boulevard East
+A_trails_only,4,9,850,850,Marginal Place Southwest > Duwamish Trail
+A_trails_only,4,10,2772,2772,14th Avenue South > South Ferdinand Street;14th Avenue South > South Ferdinand Street > 13th Avenue South > South Shelton Street > 12th Avenue South > South Lucile Street > Corson Avenue South > South Michigan Street
+A_trails_only,4,24,806,806,8th Avenue South
+A_trails_only,5,7,1773,1773,20th Avenue West > 20th Avenue West Cycletrack > West Dravus Street > 16th Avenue West > West Bertona Street > 15th Avenue West > 15th Avenue West;West Emerson Street
+A_trails_only,5,26,872,872,Elliott Bay Trail > Alaskan Way
+A_trails_only,6,19,3098,3098,Seward Park Road > South Juneau Street > Seward Park Avenue South > South Hawthorn Road > South Upland Road > Wilson Avenue South > South Graham Street
+A_trails_only,7,28,26,26,3rd Avenue West
+A_trails_only,9,11,1596,1596,South Forest Street > 3rd Avenue South > South Horton Street > 1st Avenue South > South Hinds Street > Colorado Avenue South > South Spokane Street
+A_trails_only,10,19,62,62,South Juneau Street
+A_trails_only,11,16,706,706,South Royal Brougham Way > 3rd Avenue South;South Royal Brougham Way > South Royal Brougham Way
+A_trails_only,13,20,99,99,
+A_trails_only,13,21,65,65,45th Avenue South;South Barton Street
+A_trails_only,14,19,98,98,30th Avenue South
+A_trails_only,14,20,776,776,South Myrtle Place > 33rd Avenue South > South Webster Street
+A_trails_only,15,16,112,112,South Atlantic Street
+A_trails_only,15,26,1599,1599,Portside Trail;Waterfront Trail;Waterfront Bike Path > Portside Trail;Waterfront Bike Path > Waterfront Bike Path
+A_trails_only,17,21,181,181,South Roxbury Street > South Roxbury Street;Marcus Avenue South
+A_trails_only,18,22,139,139,Montlake Boulevard Northeast
+A_trails_only,23,26,2466,2466,Lenora Street > Boren Avenue > Denny Way > Melrose Avenue East
+B_trails_osm_free,0,7,152,152,4th Avenue North;Fremont Avenue North
+B_trails_osm_free,0,8,1364,1364,Northwest Locks Place > Northwest Market Street > 26th Avenue Northwest > Shilshole Avenue Northwest
+B_trails_osm_free,0,12,2557,2557,Aurora Avenue North > North 104th Street > Linden Avenue North > North 107th Street > North 109th Street > North Park Avenue North > North 110th Street
+B_trails_osm_free,0,22,1,1,
+B_trails_osm_free,0,25,147,147,University Way Northeast
+B_trails_osm_free,1,5,505,505,10th Avenue South > 10th Avenue South;South Main Street > South Main Street > 12th Avenue South
+B_trails_osm_free,1,10,984,984,15th Avenue South > South Snoqualmie Street > 16th Avenue South > South Columbian Way > 16th Avenue South > South Spokane Street
+B_trails_osm_free,1,11,614,614,South Holgate Street;Beacon Avenue South > South Holgate Street
+B_trails_osm_free,1,29,3,3,
+B_trails_osm_free,2,9,12,12,
+B_trails_osm_free,3,18,454,454,Montlake Boulevard Northeast;Montlake Boulevard East > Montlake Boulevard East > East Hamlin Street
+B_trails_osm_free,4,9,135,135,Marginal Place Southwest
+B_trails_osm_free,4,24,806,806,8th Avenue South
+B_trails_osm_free,5,15,4,4,
+B_trails_osm_free,5,23,737,737,Melrose Avenue East
+B_trails_osm_free,6,14,2756,2756,Seward Park Road > South Juneau Street > Seward Park Avenue South > South Hawthorn Road > Seward Park Avenue South > South Orchard Street > Orchard Place South;South Garden Street > South Garden Street > 46th Avenue South > South Othello Street
+B_trails_osm_free,7,15,16,16,
+B_trails_osm_free,7,28,26,26,3rd Avenue West
+B_trails_osm_free,9,15,10,10,
+B_trails_osm_free,10,19,57,57,South Juneau Street
+B_trails_osm_free,13,20,2,2,
+B_trails_osm_free,13,21,62,62,45th Avenue South;South Barton Street
+B_trails_osm_free,14,19,41,41,
+B_trails_osm_free,14,20,622,622,33rd Avenue South > South Webster Street
+B_trails_osm_free,15,16,50,50,
+B_trails_osm_free,15,26,7,7,
+B_trails_osm_free,17,21,181,181,South Roxbury Street > South Roxbury Street;Marcus Avenue South
+B_trails_osm_free,18,22,27,27,
+C_osm,0,4,129,129,Marginal Place Southwest
+C_osm,0,10,191,191,East Union Street
+C_osm,0,12,1333,1333,West Fort Street > West Government Way > Discovery Park Boulevard > Washington Avenue
+C_osm,0,14,395,395,Stewart Street > Denny Way
+C_osm,0,23,3703,3703,Southwest Fontanelle Street > Fauntleroy Way Southwest
+C_osm,0,29,390,390,South Dearborn Street > 6th Avenue South > South King Street
+C_osm,0,39,1376,1376,Broadway East > East Roy Street > 10th Avenue East > East Aloha Street > 11th Avenue East > East Prospect Street > 12th Avenue East
+C_osm,0,41,361,361,North 34th Street > Fremont Avenue North > Fremont Bridge;Fremont Avenue North > Fremont Avenue North > 4th Avenue North;Fremont Avenue North > 4th Avenue North
+C_osm,1,2,65,65,Northeast Lincoln Way
+C_osm,1,9,1357,1357,Shilshole Avenue Northwest > 26th Avenue Northwest > Northwest Market Street > Northwest Locks Place
+C_osm,1,31,1761,1761,15th Avenue Northeast > Northeast Pacific Street > Montlake Boulevard Northeast > Montlake Boulevard Northeast;Montlake Boulevard East > Montlake Boulevard East > East Montlake Place East > East Roanoke Street
+C_osm,1,33,830,830,Canal Road Northeast > Northeast Clark Road > Walla Walla Road Northeast > Northeast 44th Street > Pend Oreille Road Northeast
+C_osm,1,41,11,11,Stone Way North
+C_osm,2,17,1818,1818,Aurora Avenue North > North 85th Street > Nesbit Avenue North > North 88th Street > Midvale Avenue North > North 90th Street > Stone Avenue North > North 92nd Street > College Way North
+C_osm,2,30,21,21,University Way Northeast
+C_osm,2,36,81,81,15th Avenue Northeast
+C_osm,3,6,465,465,Sturgus Avenue South;South Charles Street > South Charles Street
+C_osm,3,18,610,610,South Holgate Street > South Holgate Street;Beacon Avenue South
+C_osm,5,11,695,695,Airport Way South > South Vale Street > 12th Avenue South
+C_osm,5,18,53,53,5th Place South > South Lander Street
+C_osm,6,29,362,362,South Weller Street > 10th Avenue South
+C_osm,6,37,149,149,South Spokane Street
+C_osm,7,28,618,618,South Webster Street > 33rd Avenue South
+C_osm,7,32,2042,2042,Rainier Avenue South > Seward Park Avenue South
+C_osm,7,40,249,249,45th Avenue South;South Barton Street > South Roxbury Street;Marcus Avenue South > South Roxbury Street > 48th Avenue South
+C_osm,8,10,1631,1631,Martin Luther King Junior Way > Martin Luther King Junior Way East > East Madison Street > Lake Washington Boulevard East > 31st Avenue East
+C_osm,12,16,144,144,Discovery Park Boulevard > Kansas Avenue
+C_osm,13,21,876,876,South Hawthorn Road > Seward Park Avenue South > South Juneau Street > Seward Park Road > Shore Loop Road
+C_osm,15,25,92,92,South Juneau Street > 30th Avenue South
+C_osm,15,35,479,479,Columbia Drive South > South Ferdinand Street;20th Avenue South;South Edmunds Street > Columbia Drive South > South Columbian Way
+C_osm,17,22,1384,1384,North 110th Street > North Park Avenue North > North 109th Street > Aurora Avenue North > North 107th Street
+C_osm,17,27,2193,2193,Roosevelt Way Northeast > Northeast 120th Street > 8th Avenue Northeast > Northeast 117th Street > 3rd Avenue Northeast > Northeast 115th Street > 1st Avenue Northeast > North Northgate Way
+C_osm,17,38,195,195,1st Avenue Northeast
+C_osm,19,22,1721,1721,North 110th Street > Fremont Avenue North > North 128th Street
+C_osm,20,23,114,114,
+C_osm,21,28,2067,2066,Seward Park Avenue South > South Orchard Street > Orchard Place South;South Garden Street > South Garden Street > 46th Avenue South > South Othello Street
+C_osm,24,28,117,117,South Myrtle Street > South Myrtle Place
+C_osm,25,28,335,335,Holly Park Drive South > 32nd Avenue South
+C_osm,34,35,508,508,Cheasty Boulevard South > Beacon Avenue South > South Columbian Way
+C_osm,35,37,695,695,South Columbian Way > 16th Avenue South
