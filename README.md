@@ -27,68 +27,80 @@ are left out, and one-way rules are ignored.
 
 | Symbol | Meaning |
 |---|---|
-| V | pieces; k is the number of pieces; r is the root (largest piece) |
-| E | candidate links {i,j}; A is both directions of every link |
-| P_e | street edges on the route of link e |
-| L_s | length of street edge s in meters |
-| a_e | meters from the trails to the street at both ends of link e (up to 60 m each) |
-| x_e | 1 if link e is built, 0 if not |
-| f_ij | flow from i to j, used only to force connectivity |
+| $V$ | pieces; $k$ is the number of pieces; $r$ is the root (largest piece) |
+| $E$ | candidate links $e = \lbrace i,j \rbrace$; $A$ is both directions of every link |
+| $P_e$ | street edges on the route of link $e$ |
+| $L_s$ | length of street edge $s$ in meters |
+| $w_s$ | weight of street edge $s$ |
+| $a_e$ | meters from the trails to the street at both ends of link $e$ (up to 60 m each) |
+| $x_e$ | 1 if link $e$ is built, 0 if not |
+| $f_{ij}$ | flow from $i$ to $j$, used only to force connectivity |
 
 ### Method A: Sophia's trails only
 
-V = the trail pieces. Every meter of new lane costs 1, and existing OSM lanes get no credit.
+$V$ = the trail pieces. Every meter of new lane costs 1, and existing OSM lanes get no credit.
 
+```math
+\begin{array}{lll}
+\displaystyle \min_{x,\,f} & \displaystyle \sum_{e \in E} c_e\, x_e & \\[16pt]
+\text{s.t.} & \displaystyle \sum_{(i,v) \in A} f_{iv} - \sum_{(v,j) \in A} f_{vj} = 1 & \forall\, v \in V,\ v \neq r \\[16pt]
+ & \displaystyle \sum_{(i,r) \in A} f_{ir} - \sum_{(r,j) \in A} f_{rj} = -(k-1) & \\[16pt]
+ & f_{ij} + f_{ji} \leq (k-1)\, x_e & \forall\, e = \{i,j\} \in E \\[8pt]
+ & \displaystyle \sum_{e \in E} x_e = k-1 & \\[16pt]
+ & x_e \in \{0,1\} & \forall\, e \in E \\[6pt]
+ & f_{ij} \geq 0 & \forall\, (i,j) \in A
+\end{array}
 ```
-obj:
-min   sum_{e in E} c_e x_e        where  c_e = a_e + sum_{s in P_e} L_s
 
-s.t.
-sum_{(i,v) in A} f_iv - sum_{(v,j) in A} f_vj = 1          for all v in V, v != r
-sum_{(i,r) in A} f_ir - sum_{(r,j) in A} f_rj = -(k-1)
-f_ij + f_ji <= (k-1) x_e                                    for all e = {i,j} in E
-sum_{e in E} x_e = k-1
-x_e in {0,1}                                                for all e in E
-f_ij >= 0                                                   for all (i,j) in A
+where
+
+```math
+c_e = a_e + \sum_{s \in P_e} L_s
 ```
 
 ### Method B: Sophia's trails, OSM trails and protected lanes free
 
-V = the trail pieces, as in A. Street edges that are OSM trails or protected lanes cost 0.
+$V$ = the trail pieces, as in A. Street edges that are OSM trails or protected lanes cost 0.
 
+```math
+\begin{array}{lll}
+\displaystyle \min_{x,\,f} & \displaystyle \sum_{e \in E} c_e\, x_e & \\[16pt]
+\text{s.t.} & \displaystyle \sum_{(i,v) \in A} f_{iv} - \sum_{(v,j) \in A} f_{vj} = 1 & \forall\, v \in V,\ v \neq r \\[16pt]
+ & \displaystyle \sum_{(i,r) \in A} f_{ir} - \sum_{(r,j) \in A} f_{rj} = -(k-1) & \\[16pt]
+ & f_{ij} + f_{ji} \leq (k-1)\, x_e & \forall\, e = \{i,j\} \in E \\[8pt]
+ & \displaystyle \sum_{e \in E} x_e = k-1 & \\[16pt]
+ & x_e \in \{0,1\} & \forall\, e \in E \\[6pt]
+ & f_{ij} \geq 0 & \forall\, (i,j) \in A
+\end{array}
 ```
-obj:
-min   sum_{e in E} c_e x_e        where  c_e = a_e + sum_{s in P_e} w_s L_s
-                                         w_s = 0 if s is an OSM trail or protected lane
-                                         w_s = 1 otherwise
 
-s.t.
-sum_{(i,v) in A} f_iv - sum_{(v,j) in A} f_vj = 1          for all v in V, v != r
-sum_{(i,r) in A} f_ir - sum_{(r,j) in A} f_rj = -(k-1)
-f_ij + f_ji <= (k-1) x_e                                    for all e = {i,j} in E
-sum_{e in E} x_e = k-1
-x_e in {0,1}                                                for all e in E
-f_ij >= 0                                                   for all (i,j) in A
+where
+
+```math
+c_e = a_e + \sum_{s \in P_e} w_s L_s, \qquad w_s = \begin{cases} 0 & \text{if } s \text{ is an OSM trail or protected lane} \\ 1 & \text{otherwise} \end{cases}
 ```
 
 ### Method C: OSM trails and protected lanes
 
-V = connected pieces of OSM trails and protected lanes inside the city, at least 500 m long.
-Trails are already on the street graph, so there is no a_e.
+$V$ = connected pieces of OSM trails and protected lanes inside the city, at least 500 m long.
+Trails are already on the street graph, so there is no $a_e$.
 
+```math
+\begin{array}{lll}
+\displaystyle \min_{x,\,f} & \displaystyle \sum_{e \in E} c_e\, x_e & \\[16pt]
+\text{s.t.} & \displaystyle \sum_{(i,v) \in A} f_{iv} - \sum_{(v,j) \in A} f_{vj} = 1 & \forall\, v \in V,\ v \neq r \\[16pt]
+ & \displaystyle \sum_{(i,r) \in A} f_{ir} - \sum_{(r,j) \in A} f_{rj} = -(k-1) & \\[16pt]
+ & f_{ij} + f_{ji} \leq (k-1)\, x_e & \forall\, e = \{i,j\} \in E \\[8pt]
+ & \displaystyle \sum_{e \in E} x_e = k-1 & \\[16pt]
+ & x_e \in \{0,1\} & \forall\, e \in E \\[6pt]
+ & f_{ij} \geq 0 & \forall\, (i,j) \in A
+\end{array}
 ```
-obj:
-min   sum_{e in E} c_e x_e        where  c_e = sum_{s in P_e} w_s L_s
-                                         w_s = 0 if s is an OSM trail or protected lane
-                                         w_s = 1 otherwise
 
-s.t.
-sum_{(i,v) in A} f_iv - sum_{(v,j) in A} f_vj = 1          for all v in V, v != r
-sum_{(i,r) in A} f_ir - sum_{(r,j) in A} f_rj = -(k-1)
-f_ij + f_ji <= (k-1) x_e                                    for all e = {i,j} in E
-sum_{e in E} x_e = k-1
-x_e in {0,1}                                                for all e in E
-f_ij >= 0                                                   for all (i,j) in A
+where
+
+```math
+c_e = \sum_{s \in P_e} w_s L_s, \qquad w_s = \begin{cases} 0 & \text{if } s \text{ is an OSM trail or protected lane} \\ 1 & \text{otherwise} \end{cases}
 ```
 
 In all three, the first two constraints send one unit of flow from the root to every other piece, the
@@ -105,7 +117,7 @@ spanning tree over the candidate links, and the notebook checks it against one.
 
 All solved to optimality. A and B leave out one 80 m trail piece and C leaves out one 973 m piece,
 because no street route reaches them. Sharrows, painted lanes and signed bike streets are not counted
-as existing. Method B is a comparison: the OSM lanes it uses still need checking (see to-do).
+as existing. Method B is a comparison: the OSM lanes it uses still need checking (see to-do 5).
 
 Run `model/connect_network.ipynb` from the `model/` folder with Pyomo and a licensed Gurobi.
 Set `WEIGHTS = "road_type"` to use the placeholder road-type factors instead.
@@ -117,10 +129,9 @@ Set `WEIGHTS = "road_type"` to use the placeholder road-type factors instead.
 3. Make new links follow natural street corridors instead of zigzagging. Basic weights already cut
    sharp turns a lot (method A: 4.5 to 1.5 per km), and a turn penalty in the routing is a next step.
 4. Match links to real street names. `chosen_links.csv` lists OSM names; unnamed streets are missing.
-5. Look into method B: the OSM trails and protected lanes are fragmented, and some may be mis-tagged.
+5. Investigate why routes on method B seem to overlap existing routes in the current code.
 6. Partial credit for upgrading painted lanes, which currently cost the same as a street with no lane.
-
-**Stretch goals:** elevation (slope) and street condition in the link costs.
+7. Stretch goal: add elevation (slope) and street condition to the link costs.
 
 ## Notes on the data
 
