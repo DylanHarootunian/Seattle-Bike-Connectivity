@@ -129,7 +129,7 @@ Set `WEIGHTS = "road_type"` to use the placeholder road-type factors instead.
 3. Make new links follow natural street corridors instead of zigzagging. Basic weights already cut
    sharp turns a lot (method A: 4.5 to 1.5 per km), and a turn penalty in the routing is a next step.
 4. Match links to real street names. `chosen_links.csv` lists OSM names; unnamed streets are missing.
-5. Investigate why routes on method B seem to overlap existing routes in the current code.
+5. Investigate why routes on method C seem to overlap existing routes in the current code.
 6. Partial credit for upgrading painted lanes, which currently cost the same as a street with no lane.
 7. Stretch goal: add elevation (slope) and street condition to the link costs.
 
