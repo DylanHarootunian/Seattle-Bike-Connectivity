@@ -7,8 +7,8 @@ Identifying the Minimum Set of New Links Required to Connect a Disjointed Bicycl
 |---|---|
 | `model/connect_network.ipynb` | The model: three methods, Pyomo + Gurobi |
 | `model/results/` | Results table, chosen links with street names, maps |
-| `verticies.csv` | Trail points (Sophia's data) |
-| `trail_connectivity.ipynb` | Sophia's original straight-line version |
+| `verticies.csv` | Trail points (WSDOT GIS data) |
+| `trail_connectivity.ipynb` | Original straight-line version (WSDOT GIS trail data) |
 | `data/osm/` | Seattle streets and bike lanes from OpenStreetMap, trimmed and compressed |
 | `scripts/seattle_bike_osm.py` | Script that downloaded the OSM data |
 | `gbfs/`, branch `gbfs-data` | Lime bike data collection (not used in the model yet) |
@@ -36,7 +36,7 @@ are left out, and one-way rules are ignored.
 | $x_e$ | 1 if link $e$ is built, 0 if not |
 | $f_{ij}$ | flow from $i$ to $j$, used only to force connectivity |
 
-### Method A: Sophia's trails only
+### Method A: WSDOT GIS trails only
 
 $V$ = the trail pieces. Every meter of new lane costs 1, and existing OSM lanes get no credit.
 
@@ -58,7 +58,7 @@ where
 c_e = a_e + \sum_{s \in P_e} L_s
 ```
 
-### Method B: Sophia's trails, OSM trails and protected lanes free
+### Method B: WSDOT GIS trails, OSM trails and protected lanes free
 
 $V$ = the trail pieces, as in A. Street edges that are OSM trails or protected lanes cost 0.
 
@@ -111,8 +111,8 @@ spanning tree over the candidate links, and the notebook checks it against one.
 
 | Method | Pieces | New links | New lanes |
 |---|---|---|---|
-| A. Sophia's trails only | 29 | 28 | 28.0 km |
-| B. Sophia's trails, OSM trails and protected lanes free | 29 | 28 | 12.3 km |
+| A. WSDOT GIS trails only | 29 | 28 | 28.0 km |
+| B. WSDOT GIS trails, OSM trails and protected lanes free | 29 | 28 | 12.3 km |
 | C. OSM trails and protected lanes | 41 | 40 | 31.6 km |
 
 All solved to optimality. A and B leave out one 80 m trail piece and C leaves out one 973 m piece,
