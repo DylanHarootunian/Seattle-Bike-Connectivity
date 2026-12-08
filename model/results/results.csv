@@ -1,4 +1,4 @@
 method,weights,pieces,candidates,links,status,cost,mst_check,new_km,turns_per_km
-A. WSDOT GIS trails only,basic,29,329,28,optimal,28039,28039,28.0,1.5
-"B. WSDOT GIS trails, OSM trails and protected lanes free",basic,29,329,28,optimal,12331,12331,12.3,1.5
+A. SDOT GIS trails only,basic,29,329,28,optimal,28039,28039,28.0,1.5
+"B. SDOT GIS trails, OSM trails and protected lanes free",basic,29,329,28,optimal,12331,12331,12.3,1.5
 C. OSM trails and protected lanes,basic,41,820,40,optimal,31615,31615,31.6,2.6

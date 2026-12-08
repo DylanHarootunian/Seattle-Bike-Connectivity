@@ -48,38 +48,38 @@ Everything you are meant to change is in the settings cell, the second cell of t
 
 | Setting | Default | What it does |
 |---|---|---|
-| `SOURCE` | `"OSM"` | Which top-quality paths are the pieces. `"OSM"` uses OSM cycleways/trails. `"GIS"` uses WSDOT GIS trails, snapped to OSM streets. The streets new lanes follow are always OSM. |
+| `SOURCE` | `"OSM"` | Which top-quality paths are the pieces. `"OSM"` uses OSM cycleways/trails. `"GIS"` uses SDOT GIS trails, snapped to OSM streets. The streets new lanes follow are always OSM. |
 | `WEIGHTS` | see below | Weight $w_e$ for each street treatment: 0 means free, 1 means full cost, 0.5 means half cost. |
 | `ALPHA` | `0.0` | Hill penalty $\alpha$. Edge cost is multiplied by $(1 + \alpha g_e)$. 0 ignores hills. With `ALPHA = 10`, a 5% grade costs 1.5 times as much. |
 | `MAX_GRADE` | `None` | Grade cap $G_{max}$. No new lane on an edge steeper than this, for example `0.08` for 8%. `None` turns the cap off. Free edges ($w_e = 0$) can still be ridden. |
 | `MIN_PIECE_M` | `500` | Smallest piece, in meters, that has to be connected. Part of the objective. |
 | `MERGE_M` | `15` | Two pieces closer than this, in meters, count as one piece. This fixes missing road crossings. |
-| `SNAP_M` | `15` | GIS only. A street node within this many meters of a WSDOT line counts as on that line. |
+| `SNAP_M` | `15` | GIS only. A street node within this many meters of a SDOT line counts as on that line. |
 | `TOP_OSM` | `["cycleway_path"]` | OSM `bike_facility` tags that count as top quality when `SOURCE = "OSM"`. |
 | `SKIP_SERVICE`, `SKIP_ACCESS` | driveways, parking aisles, drive-throughs; private, no access | Streets where new lanes are never built. They are removed unless they are a trail. |
-| `OSM_EDGES`, `OSM_NODES`, `OSM_SLOPE`, `BOUNDARY`, `WSDOT_CSV` | `../data/...` | Input file paths, relative to `model/`. |
+| `OSM_EDGES`, `OSM_NODES`, `OSM_SLOPE`, `BOUNDARY`, `SDOT_CSV` | `../data/...` | Input file paths, relative to `model/`. |
 | `OUT_FOLDER` | `"rev2_maps"` | Where the map images are saved. |
 
 `WEIGHTS` classes and their current values:
 
-| Class | $w$ | OSM tag (`SOURCE = "OSM"`) | WSDOT layer (`SOURCE = "GIS"`) |
+| Class | $w$ | OSM tag (`SOURCE = "OSM"`) | SDOT layer (`SOURCE = "GIS"`) |
 |---|---|---|---|
 | `top` | 0 (always) | `cycleway_path` | trail |
-| `path` | 0 | `designated_path` | off-street (`BKF-OFFST`). OSM cycleways also land here in a GIS run, since they are not WSDOT trails. |
+| `path` | 0 | `designated_path` | off-street (`BKF-OFFST`). OSM cycleways also land here in a GIS run, since they are not SDOT trails. |
 | `protected` | 0 | `protected_track` | `BKF-PBL` |
 | `painted` | 0.5 | `painted_lane` | `BKF-BL`, `BKF-BBL`, `BKF-CLMB` |
 | `greenway` | 1 | `designated_road` | `BKF-NGW` |
-| `sharrow` | 1 | `sharrow` | (no WSDOT layer) |
+| `sharrow` | 1 | `sharrow` | (no SDOT layer) |
 | `none` | 1 | `none` | everything else |
 
-In a GIS run, an edge is put in a WSDOT class when both of its end nodes are within `SNAP_M` of that layer. If an edge is near two layers, the first match in this order wins: trail, off-street, protected, painted, greenway.
+In a GIS run, an edge is put in a SDOT class when both of its end nodes are within `SNAP_M` of that layer. If an edge is near two layers, the first match in this order wins: trail, off-street, protected, painted, greenway.
 
 ## The 7 steps
 
 | Step | What it does | Inputs | Outputs |
 |---|---|---|---|
-| **1. Load and map** | Reads OSM edges sorted by facility type and the WSDOT trails and lanes, then draws them. | data files | maps `1_*` to `4_*` |
-| **2. Build the network** | Builds the street graph and every edge vector. | OSM, WSDOT, elevation, settings | $N, E, l, w, g, c$, `top`, `steep` |
+| **1. Load and map** | Reads OSM edges sorted by facility type and the SDOT trails and lanes, then draws them. | data files | maps `1_*` to `4_*` |
+| **2. Build the network** | Builds the street graph and every edge vector. | OSM, SDOT, elevation, settings | $N, E, l, w, g, c$, `top`, `steep` |
 | **3. Pieces** | Finds the groups of top-quality edges to connect. | `net` | $P$, piece lengths, $r$, $k = \lvert P \rvert$; map `5_pieces` |
 | **4. Multi-source Dijkstra** | Starts at every node of every piece at once (distance 0) and spreads out along $c_e$. Each street node gets its nearest piece and distance. Steep edges are skipped. | `net`, $P$ | $d(n)$, `near[n]`, `pred[n]`; map `6_regions` |
 | **5. Candidate links** | For every street edge $(u, v)$ whose ends belong to different pieces (the red borders on the regions map), the cost is $d(u) + c_{uv} + d(v)$. Keeps the cheapest one per pair of pieces. | $d$, `near`, `pred` | $L$ = `links[(a,b)] = (cost, u, v)`; map `8_links` |
@@ -312,7 +312,7 @@ The earlier model, `model/connect_network.ipynb` (methods A, B and C, with resul
 
 ## Open items
 
-1. **GIS snapping** (`SNAP_M`). With 15 m, some WSDOT trails, mainly the Duwamish, split into several pieces. Test a larger value without catching parallel streets. GIS snapping also marks about 122 km of street as protected, while WSDOT lists 79 km. Short cross streets at intersections probably pick up the class.
+1. **GIS snapping** (`SNAP_M`). With 15 m, some SDOT trails, mainly the Duwamish, split into several pieces. Test a larger value without catching parallel streets. GIS snapping also marks about 122 km of street as protected, while SDOT lists 79 km. Short cross streets at intersections probably pick up the class.
 2. **Grade data is noisy.** The 30 m grid makes short edges and bridges look very steep. Caps of 8–12% make both runs infeasible. Smoothing the grade over at least 30 m would help.
 3. **Zigzag routes** in North Seattle. A turn penalty in Dijkstra is a possible fix.
 4. **Piece size.** 500 m may be too long. Revisit `MIN_PIECE_M`.
