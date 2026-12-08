@@ -6,9 +6,9 @@ The model is in [`model/model_rev2.ipynb`](model/model_rev2.ipynb). It has a set
 
 ## Objective
 
-Seattle's best bike facilities (trails and other off-street paths) come in separate pieces that do not touch. **We want the cheapest set of new bike lanes, along real streets, that joins every one of these pieces into one connected network.**
+Seattle's best bike facilities (trails, other off-street paths and protected bike lanes) come in separate pieces that do not touch. **We want the cheapest set of new bike lanes, along real streets, that joins every one of these pieces into one connected network.**
 
-- Only the **highest-quality facilities** count as pieces to connect: OSM cycleways/trails or SDOT GIS trails, depending on `SOURCE`.
+- Only the **highest-quality facilities** count as pieces to connect. By default these are trails, designated/off-street paths and protected bike lanes, from OSM or SDOT GIS depending on `SOURCE`. The lists are set by `TOP_OSM` and `TOP_GIS`.
 - Only pieces **at least 500 m long** are included. Shorter scraps are ignored. The cutoff is adjustable with `MIN_PIECE_M`.
 - **Cost** is meters of new lane, weighted by what is already on each street (`WEIGHTS`) and optionally by how steep it is (`ALPHA`).
 - New lanes may not go on streets steeper than a cap (`MAX_GRADE`), if one is set.
@@ -39,6 +39,7 @@ Notes on the data:
 
 - `data/osm/seattle_bike_nodes_with_elevation.csv.gz` is **broken**: every node has an elevation of 9.4 m. The model takes elevations from the edges-with-slope file instead.
 - The OSM export skips some road crossings, which leaves short gaps in trails. One example is the Interurban Trail at N 125th St. `MERGE_M` closes these gaps.
+- Divided roads are mapped in OSM as two one-way roadways, but SDOT draws a lane on them as one line. That line can snap onto both roadways and make two parallel copies of the same lane. One example is the Aurora Ave N protected lane at Green Lake, where the copies are 15.1 m apart. `MERGE_M = 20` merges them.
 - OSM data © OpenStreetMap contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/).
 - OSM GPS traces were checked and not used. Of 4,684 track segments, only 63 looked like possible bike rides, which is too few for edge weights. The traces are not in this repo.
 
@@ -48,14 +49,15 @@ Everything you are meant to change is in the settings cell, the second cell of t
 
 | Setting | Default | What it does |
 |---|---|---|
-| `SOURCE` | `"OSM"` | Which top-quality paths are the pieces. `"OSM"` uses OSM cycleways/trails. `"GIS"` uses SDOT GIS trails, snapped to OSM streets. The streets new lanes follow are always OSM. |
+| `SOURCE` | `"OSM"` | Which data set the top-quality facilities (the pieces) come from. `"OSM"` uses OSM tags (`TOP_OSM`). `"GIS"` uses SDOT GIS layers snapped to OSM streets (`TOP_GIS`). The streets new lanes follow are always OSM. |
 | `WEIGHTS` | see below | Weight $w_e$ for each street treatment: 0 means free, 1 means full cost, 0.5 means half cost. |
 | `ALPHA` | `0.0` | Hill penalty $\alpha$. Edge cost is multiplied by $(1 + \alpha g_e)$. 0 ignores hills. With `ALPHA = 10`, a 5% grade costs 1.5 times as much. |
 | `MAX_GRADE` | `None` | Grade cap $G_{max}$. No new lane on an edge steeper than this, for example `0.08` for 8%. `None` turns the cap off. Free edges ($w_e = 0$) can still be ridden. |
 | `MIN_PIECE_M` | `500` | Smallest piece, in meters, that has to be connected. Part of the objective. |
-| `MERGE_M` | `15` | Two pieces closer than this, in meters, count as one piece. This fixes missing road crossings. |
+| `MERGE_M` | `20` | Two pieces closer than this, in meters, count as one piece. This fixes missing road crossings and lanes snapped onto both sides of a divided road. |
 | `SNAP_M` | `15` | GIS only. A street node within this many meters of a SDOT line counts as on that line. |
-| `TOP_OSM` | `["cycleway_path"]` | OSM `bike_facility` tags that count as top quality when `SOURCE = "OSM"`. |
+| `TOP_OSM` | `["cycleway_path", "designated_path", "protected_track"]` | OSM `bike_facility` tags that count as top quality (the pieces) when `SOURCE = "OSM"`. |
+| `TOP_GIS` | `["trail", "off-street", "protected"]` | SDOT layers that count as top quality when `SOURCE = "GIS"`. |
 | `SKIP_SERVICE`, `SKIP_ACCESS` | driveways, parking aisles, drive-throughs; private, no access | Streets where new lanes are never built. They are removed unless they are a trail. |
 | `OSM_EDGES`, `OSM_NODES`, `OSM_SLOPE`, `BOUNDARY`, `SDOT_CSV` | `../data/...` | Input file paths, relative to `model/`. |
 | `OUT_FOLDER` | `"rev2_maps"` | Where the map images are saved. |
@@ -64,15 +66,17 @@ Everything you are meant to change is in the settings cell, the second cell of t
 
 | Class | $w$ | OSM tag (`SOURCE = "OSM"`) | SDOT layer (`SOURCE = "GIS"`) |
 |---|---|---|---|
-| `top` | 0 (always) | `cycleway_path` | trail |
-| `path` | 0 | `designated_path` | off-street (`BKF-OFFST`). OSM cycleways also land here in a GIS run, since they are not SDOT trails. |
-| `protected` | 0 | `protected_track` | `BKF-PBL` |
+| `top` | 0 (always) | anything in `TOP_OSM` | anything in `TOP_GIS` |
+| `path` | 0 | `designated_path` (if not in `TOP_OSM`) | off-street (`BKF-OFFST`, if not in `TOP_GIS`). OSM cycleways also land here in a GIS run, since they are not SDOT trails. |
+| `protected` | 0 | `protected_track` (if not in `TOP_OSM`) | `BKF-PBL` (if not in `TOP_GIS`) |
 | `painted` | 0.5 | `painted_lane` | `BKF-BL`, `BKF-BBL`, `BKF-CLMB` |
 | `greenway` | 1 | `designated_road` | `BKF-NGW` |
 | `sharrow` | 1 | `sharrow` | (no SDOT layer) |
 | `none` | 1 | `none` | everything else |
 
 In a GIS run, an edge is put in a SDOT class when both of its end nodes are within `SNAP_M` of that layer. If an edge is near two layers, the first match in this order wins: trail, off-street, protected, painted, greenway.
+
+Any edge that matches `TOP_OSM` or `TOP_GIS` is put in the `top` class, so it always costs 0, whatever its own weight says. With the default lists, the `path` and `protected` weights only matter if you take those facilities out of the top lists.
 
 ## The 7 steps
 
@@ -108,8 +112,8 @@ In a GIS run, an edge is put in a SDOT class when both of its end nodes are with
 
 ## How pieces are defined (Step 3)
 
-1. Take only the **top-quality edges** (`top` is True). This is not the same as "$w_e = 0$". Setting protected lanes to 0 makes them free to ride, but does not turn them into pieces that must be connected.
-2. Join top-quality nodes from different groups that are within `MERGE_M` of each other, using a gap edge of length 0. This closes missing road crossings.
+1. Take only the **top-quality edges** (`top` is True): edges whose OSM tag is in `TOP_OSM`, or that snap to a SDOT layer in `TOP_GIS`. This is not the same as "$w_e = 0$". Setting protected lanes to 0 makes them free to ride, but does not turn them into pieces that must be connected.
+2. Join top-quality nodes from different groups that are within `MERGE_M` (20 m) of each other, using a gap edge of length 0. This closes missing road crossings and merges the two copies of a lane on a divided road.
 3. Each **connected group** of these edges is a candidate piece.
 4. Keep groups at least `MIN_PIECE_M` long. Drop any group that sits only on a street island no street joins to the rest of Seattle, since it can never be reached.
 5. Sort the pieces biggest first. The **root** $r$ is piece 0, the biggest.
@@ -293,14 +297,14 @@ References:
 
 ## Current results
 
-These use the current `WEIGHTS` (path 0, protected 0, painted 0.5, everything else 1), `ALPHA = 0`, no grade cap, `MIN_PIECE_M = 500` and `MERGE_M = 15`.
+These use the default top-quality lists (trails, designated/off-street paths and protected lanes), the current `WEIGHTS` (painted 0.5, everything else not top 1), `ALPHA = 0`, no grade cap, `MIN_PIECE_M = 500` and `MERGE_M = 20`.
 
 | `SOURCE` | Pieces $k$ | Links built | Tree cost $\sum c_{ab} x_{ab}$ | Cost after expand $\sum c_e x_e$ | Built edges with $w_e > 0$ |
 |---|---|---|---|---|---|
-| OSM | 33 | 32 | 18.3 km | 17.8 km | 20.9 km |
-| GIS | 16 | 15 | 10.5 km | 10.5 km | 12.8 km |
+| OSM | 37 | 36 | 23.7 km | 23.6 km | 28.4 km |
+| GIS | 34 | 33 | 19.9 km | 19.7 km | 24.0 km |
 
-With every weight at 1 except `top`, OSM needs 27.1 km and GIS needs 24.2 km. All runs solve to optimality.
+All runs solve to optimality. Adding paths and protected lanes to the top lists raises the cost, compared with trails only. Those facilities were already free to ride, but now every stretch of them 500 m or longer is a piece that must be connected.
 
 The last column counts every built edge that is not free. That includes painted lanes that would be upgraded, not only brand-new lanes.
 
@@ -312,7 +316,7 @@ The earlier model, `model/connect_network.ipynb` (methods A, B and C, with resul
 
 ## Open items
 
-1. **GIS snapping** (`SNAP_M`). With 15 m, some SDOT trails, mainly the Duwamish, split into several pieces. Test a larger value without catching parallel streets. GIS snapping also marks about 122 km of street as protected, while SDOT lists 79 km. Short cross streets at intersections probably pick up the class.
+1. **GIS snapping** (`SNAP_M`). With 15 m, some SDOT trails, mainly the Duwamish, split into several pieces. Test a larger value without catching parallel streets. GIS snapping also marks about 122 km of street as protected, while SDOT lists 79 km. Short cross streets at intersections probably pick up the class. This matters more now that protected lanes are top quality, because wrongly snapped edges can become pieces. Snapping a divided-road lane to one side only would be the proper fix for the Aurora case.
 2. **Grade data is noisy.** The 30 m grid makes short edges and bridges look very steep. Caps of 8–12% make both runs infeasible. Smoothing the grade over at least 30 m would help.
 3. **Zigzag routes** in North Seattle. A turn penalty in Dijkstra is a possible fix.
 4. **Piece size.** 500 m may be too long. Revisit `MIN_PIECE_M`.
