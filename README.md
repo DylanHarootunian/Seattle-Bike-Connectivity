@@ -8,7 +8,7 @@ The model is in [`model/model_rev2.ipynb`](model/model_rev2.ipynb). It has a set
 
 Seattle's best bike facilities (trails and other off-street paths) come in separate pieces that do not touch. **We want the cheapest set of new bike lanes, along real streets, that joins every one of these pieces into one connected network.**
 
-- Only the **highest-quality facilities** count as pieces to connect: OSM cycleways/trails or WSDOT GIS trails, depending on `SOURCE`.
+- Only the **highest-quality facilities** count as pieces to connect: OSM cycleways/trails or SDOT GIS trails, depending on `SOURCE`.
 - Only pieces **at least 500 m long** are included. Shorter scraps are ignored. The cutoff is adjustable with `MIN_PIECE_M`.
 - **Cost** is meters of new lane, weighted by what is already on each street (`WEIGHTS`) and optionally by how steep it is (`ALPHA`).
 - New lanes may not go on streets steeper than a cap (`MAX_GRADE`), if one is set.
@@ -21,10 +21,10 @@ This is a **Steiner tree problem** on the street graph, where each piece counts 
 |---|---|---|
 | **OpenStreetMap streets** | `data/osm/seattle_bike_edges.csv.gz`, `data/osm/seattle_bike_nodes.csv.gz` | The street graph that new lanes follow (every run). Each edge has a `bike_facility` tag: `cycleway_path`, `designated_path`, `protected_track`, `painted_lane`, `designated_road`, `sharrow` or `none`. |
 | **Seattle boundary** | `data/osm/seattle_boundary.geojson` | Clips the street graph to the city. |
-| **WSDOT GIS trails and bike lanes** | `verticies_cleaned_combined.csv` | Rows where `source = streets` are multi-use trails, the same points as the older `verticies.csv`. Rows where `source = bike_lanes` are bike facilities, with a `CATEGORY` code. Only in-service lanes are used (`CURRENT_STATUS = INSVC`). |
+| **SDOT GIS trails and bike lanes** | `verticies_cleaned_combined.csv` | Rows where `source = streets` are multi-use trails, the same points as the older `verticies.csv`. Rows where `source = bike_lanes` are bike facilities, with a `CATEGORY` code. Only in-service lanes are used (`CURRENT_STATUS = INSVC`). |
 | **Elevation** | `data/osm/seattle_bike_edges_with_slope.csv.gz` | Elevation of both ends of every OSM edge (`elev1_m`, `elev2_m`), taken from a 30 m elevation grid (`data/seattle_elevation_30m.csv`). |
 
-WSDOT GIS `CATEGORY` codes and how the model groups them:
+SDOT GIS `CATEGORY` codes and how the model groups them:
 
 | Code | Meaning | Group |
 |---|---|---|
