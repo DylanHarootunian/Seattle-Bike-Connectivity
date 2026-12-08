@@ -1,185 +1,349 @@
-# Seattle-Bike-Connectivity
-Identifying the Minimum Set of New Links Required to Connect a Disjointed Bicycle Network.
+# Seattle Bike Connectivity
 
-## What is here
+Finding the least new bike lane needed to connect Seattle's disconnected high-quality bike network.
 
-| Path | What it is |
+The model is in [`model/model_rev2.ipynb`](model/model_rev2.ipynb). It has a settings cell and then one cell for each of the 7 steps below.
+
+## Objective
+
+Seattle's best bike facilities (trails and other off-street paths) come in separate pieces that do not touch. **We want the cheapest set of new bike lanes, along real streets, that joins every one of these pieces into one connected network.**
+
+- Only the **highest-quality facilities** count as pieces to connect: OSM cycleways/trails or WSDOT GIS trails, depending on `SOURCE`.
+- Only pieces **at least 500 m long** are included. Shorter scraps are ignored. The cutoff is adjustable with `MIN_PIECE_M`.
+- **Cost** is meters of new lane, weighted by what is already on each street (`WEIGHTS`) and optionally by how steep it is (`ALPHA`).
+- New lanes may not go on streets steeper than a cap (`MAX_GRADE`), if one is set.
+
+This is a **Steiner tree problem** on the street graph, where each piece counts as one terminal. We solve it with the Mehlhorn method: multi-source Dijkstra, then a minimum spanning tree over candidate links, then expanding the links back into streets. That result is guaranteed to cost at most 2 times the true optimum (see [The math](#the-math)).
+
+## Data sources
+
+| Data | File | Used for |
+|---|---|---|
+| **OpenStreetMap streets** | `data/osm/seattle_bike_edges.csv.gz`, `data/osm/seattle_bike_nodes.csv.gz` | The street graph that new lanes follow (every run). Each edge has a `bike_facility` tag: `cycleway_path`, `designated_path`, `protected_track`, `painted_lane`, `designated_road`, `sharrow` or `none`. |
+| **Seattle boundary** | `data/osm/seattle_boundary.geojson` | Clips the street graph to the city. |
+| **WSDOT GIS trails and bike lanes** | `verticies_cleaned_combined.csv` | Rows where `source = streets` are multi-use trails, the same points as the older `verticies.csv`. Rows where `source = bike_lanes` are bike facilities, with a `CATEGORY` code. Only in-service lanes are used (`CURRENT_STATUS = INSVC`). |
+| **Elevation** | `data/osm/seattle_bike_edges_with_slope.csv.gz` | Elevation of both ends of every OSM edge (`elev1_m`, `elev2_m`), taken from a 30 m elevation grid (`data/seattle_elevation_30m.csv`). |
+
+WSDOT GIS `CATEGORY` codes and how the model groups them:
+
+| Code | Meaning | Group |
+|---|---|---|
+| `BKF-BL` | Bike lane (paint stripe) | painted |
+| `BKF-BBL` | Buffered bike lane | painted |
+| `BKF-CLMB` | Climbing lane (uphill side only) | painted |
+| `BKF-PBL` | Protected bike lane (posts, curb, planters) | protected |
+| `BKF-NGW` | Neighborhood greenway (quiet shared street) | greenway |
+| `BKF-OFFST` | Off-street path | path |
+
+Notes on the data:
+
+- `data/osm/seattle_bike_nodes_with_elevation.csv.gz` is **broken**: every node has an elevation of 9.4 m. The model takes elevations from the edges-with-slope file instead.
+- The OSM export skips some road crossings, which leaves short gaps in trails. One example is the Interurban Trail at N 125th St. `MERGE_M` closes these gaps.
+- OSM data © OpenStreetMap contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/).
+- OSM GPS traces were checked and not used. Of 4,684 track segments, only 63 looked like possible bike rides, which is too few for edge weights. The traces are not in this repo.
+
+## Settings
+
+Everything you are meant to change is in the settings cell, the second cell of the notebook.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `SOURCE` | `"OSM"` | Which top-quality paths are the pieces. `"OSM"` uses OSM cycleways/trails. `"GIS"` uses WSDOT GIS trails, snapped to OSM streets. The streets new lanes follow are always OSM. |
+| `WEIGHTS` | see below | Weight $w_e$ for each street treatment: 0 means free, 1 means full cost, 0.5 means half cost. |
+| `ALPHA` | `0.0` | Hill penalty $\alpha$. Edge cost is multiplied by $(1 + \alpha g_e)$. 0 ignores hills. With `ALPHA = 10`, a 5% grade costs 1.5 times as much. |
+| `MAX_GRADE` | `None` | Grade cap $G_{max}$. No new lane on an edge steeper than this, for example `0.08` for 8%. `None` turns the cap off. Free edges ($w_e = 0$) can still be ridden. |
+| `MIN_PIECE_M` | `500` | Smallest piece, in meters, that has to be connected. Part of the objective. |
+| `MERGE_M` | `15` | Two pieces closer than this, in meters, count as one piece. This fixes missing road crossings. |
+| `SNAP_M` | `15` | GIS only. A street node within this many meters of a WSDOT line counts as on that line. |
+| `TOP_OSM` | `["cycleway_path"]` | OSM `bike_facility` tags that count as top quality when `SOURCE = "OSM"`. |
+| `SKIP_SERVICE`, `SKIP_ACCESS` | driveways, parking aisles, drive-throughs; private, no access | Streets where new lanes are never built. They are removed unless they are a trail. |
+| `OSM_EDGES`, `OSM_NODES`, `OSM_SLOPE`, `BOUNDARY`, `WSDOT_CSV` | `../data/...` | Input file paths, relative to `model/`. |
+| `OUT_FOLDER` | `"rev2_maps"` | Where the map images are saved. |
+
+`WEIGHTS` classes and their current values:
+
+| Class | $w$ | OSM tag (`SOURCE = "OSM"`) | WSDOT layer (`SOURCE = "GIS"`) |
+|---|---|---|---|
+| `top` | 0 (always) | `cycleway_path` | trail |
+| `path` | 0 | `designated_path` | off-street (`BKF-OFFST`). OSM cycleways also land here in a GIS run, since they are not WSDOT trails. |
+| `protected` | 0 | `protected_track` | `BKF-PBL` |
+| `painted` | 0.5 | `painted_lane` | `BKF-BL`, `BKF-BBL`, `BKF-CLMB` |
+| `greenway` | 1 | `designated_road` | `BKF-NGW` |
+| `sharrow` | 1 | `sharrow` | (no WSDOT layer) |
+| `none` | 1 | `none` | everything else |
+
+In a GIS run, an edge is put in a WSDOT class when both of its end nodes are within `SNAP_M` of that layer. If an edge is near two layers, the first match in this order wins: trail, off-street, protected, painted, greenway.
+
+## The 7 steps
+
+| Step | What it does | Inputs | Outputs |
+|---|---|---|---|
+| **1. Load and map** | Reads OSM edges sorted by facility type and the WSDOT trails and lanes, then draws them. | data files | maps `1_*` to `4_*` |
+| **2. Build the network** | Builds the street graph and every edge vector. | OSM, WSDOT, elevation, settings | $N, E, l, w, g, c$, `top`, `steep` |
+| **3. Pieces** | Finds the groups of top-quality edges to connect. | `net` | $P$, piece lengths, $r$, $k = \lvert P \rvert$; map `5_pieces` |
+| **4. Multi-source Dijkstra** | Starts at every node of every piece at once (distance 0) and spreads out along $c_e$. Each street node gets its nearest piece and distance. Steep edges are skipped. | `net`, $P$ | $d(n)$, `near[n]`, `pred[n]`; map `6_regions` |
+| **5. Candidate links** | For every street edge $(u, v)$ whose ends belong to different pieces (the red borders on the regions map), the cost is $d(u) + c_{uv} + d(v)$. Keeps the cheapest one per pair of pieces. | $d$, `near`, `pred` | $L$ = `links[(a,b)] = (cost, u, v)`; map `8_links` |
+| **6. Minimum spanning tree** | Pyomo flow model solved with Gurobi. Picks $k-1$ links that connect all pieces at the least cost. | $L$, $k$, $r$ | chosen links; map `9_mst` |
+| **7. Expand** | Turns each chosen link back into its street edges with `pred`, and sets $x_e = 1$. A street shared by two links is counted once. Lists street names per link. | chosen links, `pred` | $x_e$, table of streets, total cost and new-lane km; maps `10_final`, `11_facilities_new` |
+
+## The network (Step 2)
+
+`build_network` builds these variables. All edge vectors are in the same order as $E$.
+
+| Variable | Meaning |
 |---|---|
-| `model/connect_network.ipynb` | The model: three methods, Pyomo + Gurobi |
-| `model/results/` | Results table, chosen links with street names, maps |
-| `verticies.csv` | Trail points (WSDOT GIS data) |
-| `trail_connectivity.ipynb` | Original straight-line version (WSDOT GIS trail data) |
-| `data/osm/` | Seattle streets and bike lanes from OpenStreetMap, trimmed and compressed |
-| `scripts/seattle_bike_osm.py` | Script that downloaded the OSM data |
-| `gbfs/`, branch `gbfs-data` | Lime bike data collection (not used in the model yet) |
+| $N$ (`N`) | Street nodes (intersections and corners) inside Seattle that touch at least one kept edge. |
+| `x`, `y` | Longitude and latitude of each node. |
+| $E$ (`E`) | Street edges $e = (i, j)$ with $i < j$. One-way rules are ignored, so each street is listed once, and the shortest copy is kept. |
+| `i`, `j` | The two end nodes of each edge. |
+| $l_e$ (`l`) | Length of the edge in meters. |
+| `treatment` | `WEIGHTS` class of the edge (`top`, `path`, `protected`, ...). |
+| `top` | True if the edge is part of a top-quality path. The pieces are built from this. |
+| $w_e$ (`w`) | Weight from `WEIGHTS[treatment]`. |
+| $z_i$ | Elevation of node $i$ in meters. |
+| $g_e$ (`g`) | Grade: $g_e = \lvert z_i - z_j \rvert / l_e$. This uses only the two end points, so it is approximate on long edges. Grades from a 30 m grid are noisy on short edges and bridges. |
+| $c_e$ (`c`) | Cost: $c_e = w_e\, l_e\, (1 + \alpha\, g_e)$. |
+| `steep` | True if $g_e > G_{max}$ and $w_e > 0$, meaning new lane is not allowed here. |
+| `name`, `facility`, `wkt` | OSM street name, OSM bike tag and the line geometry used for drawing. |
 
-## The model
+## How pieces are defined (Step 3)
 
-Pieces of the network that do not touch are treated as nodes, and candidate links between them
-are possible new lanes. The model picks the cheapest links that connect every piece.
+1. Take only the **top-quality edges** (`top` is True). This is not the same as "$w_e = 0$". Setting protected lanes to 0 makes them free to ride, but does not turn them into pieces that must be connected.
+2. Join top-quality nodes from different groups that are within `MERGE_M` of each other, using a gap edge of length 0. This closes missing road crossings.
+3. Each **connected group** of these edges is a candidate piece.
+4. Keep groups at least `MIN_PIECE_M` long. Drop any group that sits only on a street island no street joins to the rest of Seattle, since it can never be reached.
+5. Sort the pieces biggest first. The **root** $r$ is piece 0, the biggest.
 
-**Links follow streets.** Dijkstra first finds the cheapest OSM street route between each pair of
-pieces, without passing through a third piece. So following streets is built into the candidate
-links and is not a constraint in the optimization. Driveways, parking aisles and private streets
-are left out, and one-way rules are ignored.
+There is **no single terminal node per piece**. Every edge inside a piece costs 0, so reaching any node of a piece reaches all of it. The whole piece acts as the terminal ($T = P$).
 
-**Symbols**
+## Multi-source Dijkstra (Step 4)
+
+`multi_source_dijkstra` labels every street node with its nearest piece and how much it costs to get there.
+
+| Variable | Meaning |
+|---|---|
+| `adj` | Neighbor list of the street graph: `adj[i]` = list of (neighbor $j$, cost $c_e$). Each edge is added in both directions. Steep edges are left out. |
+| $d(n)$ (`d[n]`) | Cheapest cost, the sum of $c_e$, from node $n$ to **any** piece. |
+| `near[n]` | The piece that cost belongs to, so node $n$ is in that piece's region. |
+| `pred[n]` | The node before $n$ on that cheapest path. It is `None` for nodes inside a piece. Following `pred` back from any node gives its path to the piece. |
+
+How it works:
+
+1. Every node of every piece starts at $d = 0$, labeled with its own piece, and is put in a heap (priority queue).
+2. Repeatedly take the node with the smallest $d$ that is not finished yet, and try each neighbor $m$:
+
+```math
+\text{if } d(n) + c_{nm} < d(m): \quad d(m) \leftarrow d(n) + c_{nm}, \quad \text{near}(m) \leftarrow \text{near}(n), \quad \text{pred}(m) \leftarrow n
+```
+
+3. Stop when the heap is empty. Nodes on street islands that no piece can reach get no label.
+
+The searches from all pieces grow outward together, and the first one to reach a node claims it. The nodes each piece claims form its **region**, which is a Voronoi region on the street map (map `6_regions`). New links between two pieces start where their regions touch.
+
+## Candidate links (Step 5)
+
+`candidate_links` finds, for each pair of neighboring pieces, the cheapest way found to join them.
+
+| Variable | Meaning |
+|---|---|
+| Border edge | A street edge $(u, v)$ with $\text{near}(u) \neq \text{near}(v)$. These are the red streets on the regions map. |
+| $L$ (`links`) | Candidate links: `links[(a, b)] = (cost, u, v)` with $a < b$. Here $(u, v)$ is the border edge used, and $u$ is on piece $a$'s side. |
+| $c_{ab}$ | Cost of the link (below). |
+| $P_{ab}$ | Street path of the link, rebuilt by `link_path(u, v, pred)`. It walks `pred` back from $u$ to piece $a$, flips that, then walks `pred` back from $v$ to piece $b$. |
+
+Going from piece $a$ to $u$, across the border edge, then from $v$ to piece $b$ costs:
+
+```math
+c_{ab} = d(u) + c_{uv} + d(v) = \sum_{e \in P_{ab}} c_e
+```
+
+Many border edges join the same two pieces, so only the cheapest is kept:
+
+```math
+c_{ab} = \min_{(u,v):\ \text{near}(u) = a,\ \text{near}(v) = b} \big[\, d(u) + c_{uv} + d(v) \,\big]
+```
+
+Steep border edges are skipped. The candidate links are drawn on map `8_links`, colored by cost.
+
+## Minimum spanning tree (Step 6)
+
+`solve_mst` builds a Pyomo model in the course style and solves it with Gurobi. The full formulation is in [The math](#the-math).
+
+| Variable | Meaning |
+|---|---|
+| `m.P` | Pieces $0, \dots, k-1$. |
+| `m.L`, `m.A` | Candidate links $L$, and both directions $A$ of every link. |
+| `m.x[a, b]` | $x_{ab} \in \{0,1\}$: 1 if link $(a, b)$ is built. |
+| `m.f[a, b]` | $f_{ab} \ge 0$: flow from piece $a$ to piece $b$. |
+| `m.obj` | $\min \sum c_{ab} x_{ab}$. |
+| `m.flow` | Flow balance: $-(k-1)$ at the root, $+1$ at every other piece. |
+| `m.link` | $f_{ab} + f_{ba} \le (k-1)\, x_{ab}$. |
+| `m.tree` | $\sum x_{ab} = k-1$. |
+| `m.grade` | $x_{ab} = 0$ for links whose path has a steep edge (`steep_links`). This list is empty by construction, so it is only a check. |
+
+Before solving, the cell checks that every piece can still reach the root through candidate links. If a grade cap cuts a piece off, it stops and says which pieces. After solving, it prints the solver status, the number of links built (which should be $k-1$) and the tree cost. The chosen links are drawn in red on map `9_mst`, with the unused candidates faint.
+
+## Expand (Step 7)
+
+`expand` turns the chosen links back into real streets.
+
+| Variable | Meaning |
+|---|---|
+| $x_e$ (`x_e`) | 1 if street edge $e$ is on the path of any chosen link, 0 if not. It is stored per edge, so a street shared by two links is counted once. |
+| `link_table` | One row per chosen link: the pieces it joins, its cost, its meters of new lane and the street names it follows in order. |
+
+The cell reports three numbers:
+
+```math
+\text{tree objective} = \sum_{(a,b) \in L} c_{ab}\, x_{ab}
+\qquad
+\text{total cost} = \sum_{e \in E} c_e\, x_e
+\qquad
+\text{new lane} = \sum_{e \in E:\ w_e > 0} l_e\, x_e
+```
+
+- The **total cost** is at most the tree objective, because shared streets are counted only once.
+- **New lane** is the length of built edges that are not already free. With fractional weights (for example painted = 0.5) it differs from the total cost, and it includes painted lanes that would be upgraded.
+
+Two maps are drawn:
+
+- `10_final`: the pieces in black and the new lanes in red.
+- `11_facilities_new`: the Step 1 facility map for the current `SOURCE`, with the new lanes in red on top.
+
+## The math
+
+### Notation
 
 | Symbol | Meaning |
 |---|---|
-| $V$ | pieces; $k$ is the number of pieces; $r$ is the root (largest piece) |
-| $E$ | candidate links $e = \lbrace i,j \rbrace$; $A$ is both directions of every link |
-| $P_e$ | street edges on the route of link $e$ |
-| $L_s$ | length of street edge $s$ in meters |
-| $w_s$ | weight of street edge $s$ |
-| $a_e$ | meters from the trails to the street at both ends of link $e$ (up to 60 m each) |
-| $x_e$ | 1 if link $e$ is built, 0 if not |
-| $f_{ij}$ | flow from $i$ to $j$, used only to force connectivity |
+| $P$ | Pieces, indexed $p = 0, \dots, k-1$. $r$ is the root (the biggest piece). |
+| $L$ | Candidate links $(a, b)$ between pieces $a < b$, from Step 5. |
+| $A$ | Both directions of every link: $(a,b)$ and $(b,a)$. |
+| $P_{ab}$ | Street edges on the path of link $(a,b)$. |
+| $c_{ab}$ | Cost of link $(a,b)$: $d(u) + c_{uv} + d(v) = \sum_{e \in P_{ab}} c_e$. |
+| $x_{ab}$ | 1 if link $(a,b)$ is built, 0 if not. |
+| $f_{ab}$ | Flow from piece $a$ to piece $b$. It is only used to force the tree to be connected. |
 
-### Method A: WSDOT GIS trails only
+### Edge cost
 
-$V$ = the trail pieces. Every meter of new lane costs 1, and existing OSM lanes get no credit.
-
-```math
-\begin{array}{lll}
-\displaystyle \min_{x,\,f} & \displaystyle \sum_{e \in E} c_e\, x_e & \\[16pt]
-\text{s.t.} & \displaystyle \sum_{(i,v) \in A} f_{iv} - \sum_{(v,j) \in A} f_{vj} = 1 & \forall\, v \in V,\ v \neq r \\[16pt]
- & \displaystyle \sum_{(i,r) \in A} f_{ir} - \sum_{(r,j) \in A} f_{rj} = -(k-1) & \\[16pt]
- & f_{ij} + f_{ji} \leq (k-1)\, x_e & \forall\, e = \{i,j\} \in E \\[8pt]
- & \displaystyle \sum_{e \in E} x_e = k-1 & \\[16pt]
- & x_e \in \{0,1\} & \forall\, e \in E \\[6pt]
- & f_{ij} \geq 0 & \forall\, (i,j) \in A
-\end{array}
-```
-
-where
+In words: each street edge costs its length, times its treatment weight, times a hill factor.
 
 ```math
-c_e = a_e + \sum_{s \in P_e} L_s
+c_e = w_e \, l_e \, (1 + \alpha \, g_e), \qquad g_e = \frac{\lvert z_i - z_j \rvert}{l_e}
 ```
 
-### Method B: WSDOT GIS trails, OSM trails and protected lanes free
+### Objective
 
-$V$ = the trail pieces, as in A. Street edges that are OSM trails or protected lanes cost 0.
+In words: build the least total weighted length of new bike lane.
 
 ```math
-\begin{array}{lll}
-\displaystyle \min_{x,\,f} & \displaystyle \sum_{e \in E} c_e\, x_e & \\[16pt]
-\text{s.t.} & \displaystyle \sum_{(i,v) \in A} f_{iv} - \sum_{(v,j) \in A} f_{vj} = 1 & \forall\, v \in V,\ v \neq r \\[16pt]
- & \displaystyle \sum_{(i,r) \in A} f_{ir} - \sum_{(r,j) \in A} f_{rj} = -(k-1) & \\[16pt]
- & f_{ij} + f_{ji} \leq (k-1)\, x_e & \forall\, e = \{i,j\} \in E \\[8pt]
- & \displaystyle \sum_{e \in E} x_e = k-1 & \\[16pt]
- & x_e \in \{0,1\} & \forall\, e \in E \\[6pt]
- & f_{ij} \geq 0 & \forall\, (i,j) \in A
-\end{array}
+\min_{x,\,f} \; \sum_{(a,b) \in L} c_{ab} \, x_{ab}
 ```
 
-where
+### Constraints
+
+**Flow balance.** The root sends one unit of flow to every other piece, so it sends out $k-1$ in total. Every other piece keeps exactly 1. Flow can only reach a piece along built links, so every piece must be connected to the root.
 
 ```math
-c_e = a_e + \sum_{s \in P_e} w_s L_s, \qquad w_s = \begin{cases} 0 & \text{if } s \text{ is an OSM trail or protected lane} \\ 1 & \text{otherwise} \end{cases}
+\sum_{(i,p) \in A} f_{ip} - \sum_{(p,j) \in A} f_{pj} = 1 \quad \forall\, p \in P,\ p \neq r
+\qquad\qquad
+\sum_{(i,r) \in A} f_{ir} - \sum_{(r,j) \in A} f_{rj} = -(k-1)
 ```
 
-### Method C: OSM trails and protected lanes
-
-$V$ = connected pieces of OSM trails and protected lanes inside the city, at least 500 m long.
-Trails are already on the street graph, so there is no $a_e$.
+**Flow only on built links.** Flow may use a link in either direction only if the link is built, and at most $k-1$ units can use it.
 
 ```math
-\begin{array}{lll}
-\displaystyle \min_{x,\,f} & \displaystyle \sum_{e \in E} c_e\, x_e & \\[16pt]
-\text{s.t.} & \displaystyle \sum_{(i,v) \in A} f_{iv} - \sum_{(v,j) \in A} f_{vj} = 1 & \forall\, v \in V,\ v \neq r \\[16pt]
- & \displaystyle \sum_{(i,r) \in A} f_{ir} - \sum_{(r,j) \in A} f_{rj} = -(k-1) & \\[16pt]
- & f_{ij} + f_{ji} \leq (k-1)\, x_e & \forall\, e = \{i,j\} \in E \\[8pt]
- & \displaystyle \sum_{e \in E} x_e = k-1 & \\[16pt]
- & x_e \in \{0,1\} & \forall\, e \in E \\[6pt]
- & f_{ij} \geq 0 & \forall\, (i,j) \in A
-\end{array}
+f_{ab} + f_{ba} \le (k-1)\, x_{ab} \quad \forall\, (a,b) \in L
 ```
 
-where
+**Tree size.** A tree that connects $k$ pieces has exactly $k-1$ links.
 
 ```math
-c_e = \sum_{s \in P_e} w_s L_s, \qquad w_s = \begin{cases} 0 & \text{if } s \text{ is an OSM trail or protected lane} \\ 1 & \text{otherwise} \end{cases}
+\sum_{(a,b) \in L} x_{ab} = k-1
 ```
 
-In all three, the first two constraints send one unit of flow from the root to every other piece, the
-third allows flow only on built links, and the fourth makes the result a tree. This is a minimum
-spanning tree over the candidate links, and the notebook checks it against one.
+**Grade cap.** No new lane on a street steeper than $G_{max}$, unless the street is already free. The tree chooses links, not single streets, so this is enforced on the street graph: steep edges are removed before Dijkstra, so no candidate link can use one. The Pyomo model also fixes these links to 0 as a check. If the cap leaves a piece with no allowed link, the notebook stops and lists the cut-off pieces.
 
-## Results (basic weights: 1 per meter of new lane, 0 on free lanes)
+```math
+x_{ab} = 0 \quad \forall\, (a,b) \in L \text{ with some } e \in P_{ab}:\ g_e > G_{max},\ w_e > 0
+```
 
-| Method | Pieces | New links | New lanes |
-|---|---|---|---|
-| A. WSDOT GIS trails only | 29 | 28 | 28.0 km |
-| B. WSDOT GIS trails, OSM trails and protected lanes free | 29 | 28 | 12.3 km |
-| C. OSM trails and protected lanes | 41 | 40 | 31.6 km |
+**Domains.** Links are built or not built, and flow cannot be negative.
 
-All solved to optimality. A and B leave out one 80 m trail piece and C leaves out one 973 m piece,
-because no street route reaches them. Sharrows, painted lanes and signed bike streets are not counted
-as existing. Method B is a comparison: the OSM lanes it uses still need checking (see to-do 5).
+```math
+x_{ab} \in \{0, 1\} \quad \forall\, (a,b) \in L
+\qquad\qquad
+f_{ab} \ge 0 \quad \forall\, (a,b) \in A
+```
 
-Run `model/connect_network.ipynb` from the `model/` folder with Pyomo and a licensed Gurobi.
-Set `WEIGHTS = "road_type"` to use the placeholder road-type factors instead.
+### Why this works (Mehlhorn approximation)
 
-## To-do
+The exact problem, finding the cheapest set of streets that joins all pieces, is a **Steiner tree problem**. That problem is NP-hard. We use the classic approximation instead:
 
-1. Add demand weights based on the GBFS data.
-2. Replace the basic 1/0 street weights with better ones. The road-type factors are made up.
-3. Make new links follow natural street corridors instead of zigzagging. Basic weights already cut
-   sharp turns a lot (method A: 4.5 to 1.5 per km), and a turn penalty in the routing is a next step.
-4. Match links to real street names. `chosen_links.csv` lists OSM names; unnamed streets are missing.
-5. Investigate why routes on method C seem to overlap existing routes in the current code.
-6. Partial credit for upgrading painted lanes, which currently cost the same as a street with no lane.
-7. Stretch goal: add elevation (slope) and street condition to the link costs.
+1. **Distance network.** Kou, Markowsky and Berman (1981) build a complete graph between terminals, using shortest-path distances, and take its minimum spanning tree. Mehlhorn (1988) showed the same guarantee holds when you only use the links between neighboring Voronoi regions. Those regions come from one multi-source Dijkstra (Step 4), and the links are the border edges (Step 5). This is much faster.
+2. **MST.** The flow model in Step 6 is an exact minimum spanning tree over those candidate links.
+3. **Expand.** Each chosen link becomes its street path (Step 7). Shared streets are counted once, so the final cost can only go down.
 
-## Notes on the data
+**Guarantee:** the result costs at most $2(1 - 1/\ell)$ times the optimal Steiner tree, where $\ell$ is the number of leaves in the optimal tree. In practice it is usually much closer than that.
 
-* **OSM:** `data/osm/` keeps only the columns the model needs. Streets tagged only `cycleway=separate`
-  are not counted as protected, because that tag means the lane is mapped as its own line.
-  Data © OpenStreetMap contributors, under the
-  [Open Database License](https://opendatacommons.org/licenses/odbl/).
-* **OSM GPS traces were checked and not used.** Of 4,684 track segments, 4,397 were car
-  driver-assist logs and only 63 (197 km) looked like possible bike rides, most of them judged by
-  speed alone. That is too few for edge weights. The traces are not in this repo.
+References:
+
+- L. Kou, G. Markowsky, L. Berman (1981). A fast algorithm for Steiner trees. *Acta Informatica* 15, 141–145.
+- K. Mehlhorn (1988). A faster approximation algorithm for the Steiner problem in graphs. *Information Processing Letters* 27(3), 125–128.
+
+## Current results
+
+These use the current `WEIGHTS` (path 0, protected 0, painted 0.5, everything else 1), `ALPHA = 0`, no grade cap, `MIN_PIECE_M = 500` and `MERGE_M = 15`.
+
+| `SOURCE` | Pieces $k$ | Links built | Tree cost $\sum c_{ab} x_{ab}$ | Cost after expand $\sum c_e x_e$ | Built edges with $w_e > 0$ |
+|---|---|---|---|---|---|
+| OSM | 33 | 32 | 18.3 km | 17.8 km | 20.9 km |
+| GIS | 16 | 15 | 10.5 km | 10.5 km | 12.8 km |
+
+With every weight at 1 except `top`, OSM needs 27.1 km and GIS needs 24.2 km. All runs solve to optimality.
+
+The last column counts every built edge that is not free. That includes painted lanes that would be upgraded, not only brand-new lanes.
+
+## Running it
+
+Open `model/model_rev2.ipynb` from the `model/` folder and run all cells. It needs pandas, numpy, matplotlib, scipy, networkx, Pyomo and a licensed Gurobi. Change settings only in the settings cell, then rerun everything below it. One full run takes about a minute.
+
+The earlier model, `model/connect_network.ipynb` (methods A, B and C, with results in `model/results/`), is kept for comparison.
+
+## Open items
+
+1. **GIS snapping** (`SNAP_M`). With 15 m, some WSDOT trails, mainly the Duwamish, split into several pieces. Test a larger value without catching parallel streets. GIS snapping also marks about 122 km of street as protected, while WSDOT lists 79 km. Short cross streets at intersections probably pick up the class.
+2. **Grade data is noisy.** The 30 m grid makes short edges and bridges look very steep. Caps of 8–12% make both runs infeasible. Smoothing the grade over at least 30 m would help.
+3. **Zigzag routes** in North Seattle. A turn penalty in Dijkstra is a possible fix.
+4. **Piece size.** 500 m may be too long. Revisit `MIN_PIECE_M`.
+5. **Demand weights** from the Lime GBFS data (below).
+6. **Street condition** as another cost term.
+
+## What else is here
+
+| Path | What it is |
+|---|---|
+| `model/model_rev2.ipynb` | The current model (this README) |
+| `model/rev2_maps/` | Maps saved by the notebook |
+| `model/connect_network.ipynb`, `model/results/` | Earlier model and its results |
+| `trail_connectivity.ipynb` | Original straight-line version |
+| `scripts/seattle_bike_osm.py` | Downloads the OSM data |
+| `scripts/Seattle_elevation_to_CSV.ipynb` | Builds the elevation grid and edge slopes |
+| `gbfs/`, branch `gbfs-data` | Lime bike data collection |
 
 ## Lime GBFS bike data
 
-Snapshots of where Lime's available (parked) bikes are in Seattle, collected on
-GitHub Actions since 2026-11-26. Bikes only, no scooters. Each snapshot has about
-2,900 to 3,000 bikes. Use it to estimate where and when trips start and end.
+These are snapshots of where Lime's available (parked) bikes are in Seattle, collected on GitHub Actions since 2026-11-26. They cover bikes only, no scooters. Each snapshot has about 2,900 to 3,000 bikes. Use them to estimate where and when trips start and end. The model does not use them yet.
 
-**Where:** the [`gbfs-data`](../../tree/gbfs-data) branch, as
-`lime_seattle/YYYY-MM-DD/HHMM.csv.gz`. Each file is one batch of about an hour,
-named by its Seattle start time (`2026-11-30/1450.csv.gz` starts at 2:50 PM).
+**Where:** the [`gbfs-data`](../../tree/gbfs-data) branch, as `lime_seattle/YYYY-MM-DD/HHMM.csv.gz`. Each file is one batch of about an hour, named by its Seattle start time.
 
-**Format:** gzipped CSV with a header. Each line is **one bike in one snapshot**:
+**Format:** gzipped CSV, one row per bike per snapshot. The columns are `ts`, `bike_id`, `lat`, `lon`, `vehicle_type`, `is_reserved` and `is_disabled`.
 
-```
-ts,bike_id,lat,lon,vehicle_type,is_reserved,is_disabled
-1796079009,f67e67cd-9400-4775-ab7d-a7a35b1d064f,47.6162,-122.3076,bike,0,0
-1796079009,2909227a-654f-4b44-9446-cf194191c071,47.6186,-122.3254,bike,0,0
-```
+**Before using it:**
 
-| Column | Example | Meaning |
-|---|---|---|
-| `ts` | `1796079009` | Feed timestamp, Unix seconds UTC (this one is 2026-11-30 14:50:09 in Seattle). All bikes in a snapshot share it. |
-| `bike_id` | `f67e67cd-9400-...` | Temporary ID, **not** a permanent bike number (see below) |
-| `lat`, `lon` | `47.6162`, `-122.3076` | Parked position in degrees, up to 4 decimals (about 10 m); trailing zeros are dropped |
-| `vehicle_type` | `bike` | Always `bike` |
-| `is_reserved` | `0` | 1 = reserved by a rider (rare) |
-| `is_disabled` | `0` | 1 = out of service (always 0 so far) |
-
-**Before using it** (checked on the 93 files up to 2026-11-30 15:40):
-
-* **Drop duplicate rows.** The script asks every 5 minutes, but within a batch the
-  feed only changed every 10 minutes, so nearly every snapshot is saved twice. The
-  real resolution is about 10 minutes. Use `df.drop_duplicates()`.
-* **IDs reset every 15 minutes** (at :00, :15, :30 and :45) for all bikes, so a bike
-  cannot be followed through a trip. Compare positions between snapshots instead.
-* **Positions jitter.** About 97% of the same-ID moves between snapshots were 30 m or
-  less, so treat small moves as the same parked bike.
-* **Gaps:** 2026-11-26 14:31 to 18:10, and 2026-11-28 18:54 to 2026-11-29 03:46.
-* No routes, and bikes being ridden are not listed. Some changes are Lime staff moving bikes.
+- **Drop duplicate rows.** The real resolution is about 10 minutes.
+- **IDs reset every 15 minutes**, so you can't follow a bike through a trip. Compare positions between snapshots instead.
+- **Positions jitter** by up to about 30 m.
+- **There are gaps:** 2026-11-26 14:31 to 18:10, and 2026-11-28 18:54 to 2026-11-29 03:46.
 
 Loading code and start/stop instructions are in [gbfs/README.md](gbfs/README.md).
