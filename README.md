@@ -10,7 +10,7 @@ Seattle's best bike facilities (trails, other off-street paths and protected bik
 
 - Only the **highest-quality facilities** count as pieces to connect. By default these are trails, designated/off-street paths and protected bike lanes, from OSM or SDOT GIS depending on `SOURCE`. The lists are set by `TOP_OSM` and `TOP_GIS`.
 - Only pieces **at least 500 m long** are included. Shorter scraps are ignored. The cutoff is adjustable with `MIN_PIECE_M`.
-- **Cost** is meters of new lane, weighted by what is already on each street (`WEIGHTS`) and optionally by how steep it is (`ALPHA`).
+- **Cost** is the length of new lane, weighted by what is already on each street (`WEIGHTS`) and by how steep it is (`ALPHA`). Because of the weights it is not a length, so it is reported in **cost units**: 1 cost unit is the cost of 1 km of brand-new lane on a flat street ($w_e = 1$, $g_e = 0$).
 - New lanes may not go on streets steeper than a cap (`MAX_GRADE`), if one is set.
 
 This is a **Steiner tree problem** on the street graph, where each piece counts as one terminal. We solve it with the Mehlhorn method: multi-source Dijkstra, then a minimum spanning tree over candidate links, then expanding the links back into streets. That result is guaranteed to cost at most 2 times the true optimum (see [The math](#the-math)).
@@ -51,16 +51,17 @@ Everything you are meant to change is in the settings cell, the second cell of t
 |---|---|---|
 | `SOURCE` | `"OSM"` | Which data set the top-quality facilities (the pieces) come from. `"OSM"` uses OSM tags (`TOP_OSM`). `"GIS"` uses SDOT GIS layers snapped to OSM streets (`TOP_GIS`). The streets new lanes follow are always OSM. |
 | `WEIGHTS` | see below | Weight $w_e$ for each street treatment: 0 means free, 1 means full cost, 0.5 means half cost. |
-| `ALPHA` | `0.0` | Hill penalty $\alpha$. Edge cost is multiplied by $(1 + \alpha g_e)$. 0 ignores hills. With `ALPHA = 10`, a 5% grade costs 1.5 times as much. |
+| `ALPHA` | `20.0` | Hill penalty $\alpha$. Edge cost is multiplied by $(1 + \alpha g_e)$. 0 ignores hills. With `ALPHA = 10`, a 5% grade costs 1.5 times as much. With 20, it costs 2 times as much. |
 | `MAX_GRADE` | `None` | Grade cap $G_{max}$. No new lane on an edge steeper than this, for example `0.08` for 8%. `None` turns the cap off. Free edges ($w_e = 0$) can still be ridden. |
 | `MIN_PIECE_M` | `500` | Smallest piece, in meters, that has to be connected. Part of the objective. |
 | `MERGE_M` | `20` | Two pieces closer than this, in meters, count as one piece. This fixes missing road crossings and lanes snapped onto both sides of a divided road. |
+| `ACCESS_M` | `15` | Dead-end connectors. A top-quality path that just stops (a node with only one edge) gets one straight connector to the closest street node within this many meters. This fixes trails whose link to the street is missing from the data, such as the north end of the Arboretum trail. |
 | `SNAP_M` | `15` | GIS only. A street node within this many meters of a SDOT line counts as on that line. |
 | `TOP_OSM` | `["cycleway_path", "designated_path", "protected_track"]` | OSM `bike_facility` tags that count as top quality (the pieces) when `SOURCE = "OSM"`. |
 | `TOP_GIS` | `["trail", "off-street", "protected"]` | SDOT layers that count as top quality when `SOURCE = "GIS"`. |
 | `SKIP_SERVICE`, `SKIP_ACCESS` | driveways, parking aisles, drive-throughs; private, no access | Streets where new lanes are never built. They are removed unless they are a trail. |
 | `OSM_EDGES`, `OSM_NODES`, `OSM_SLOPE`, `BOUNDARY`, `SDOT_CSV` | `../data/...` | Input file paths, relative to `model/`. |
-| `OUT_FOLDER` | `"rev2_maps"` | Where the map images are saved. |
+| `OUT_FOLDER` | `f"rev2_maps/alpha{ALPHA:g}"` | Where the map images are saved. Each `ALPHA` gets its own folder, for example `rev2_maps/alpha0/` and `rev2_maps/alpha20/`. |
 
 `WEIGHTS` classes and their current values:
 
@@ -88,7 +89,7 @@ Any edge that matches `TOP_OSM` or `TOP_GIS` is put in the `top` class, so it al
 | **4. Multi-source Dijkstra** | Starts at every node of every piece at once (distance 0) and spreads out along $c_e$. Each street node gets its nearest piece and distance. Steep edges are skipped. | `net`, $P$ | $d(n)$, `near[n]`, `pred[n]`; map `6_regions` |
 | **5. Candidate links** | For every street edge $(u, v)$ whose ends belong to different pieces (the red borders on the regions map), the cost is $d(u) + c_{uv} + d(v)$. Keeps the cheapest one per pair of pieces. | $d$, `near`, `pred` | $L$ = `links[(a,b)] = (cost, u, v)`; map `8_links` |
 | **6. Minimum spanning tree** | Pyomo flow model solved with Gurobi. Picks $k-1$ links that connect all pieces at the least cost. | $L$, $k$, $r$ | chosen links; map `9_mst` |
-| **7. Expand** | Turns each chosen link back into its street edges with `pred`, and sets $x_e = 1$. A street shared by two links is counted once. Lists street names per link. | chosen links, `pred` | $x_e$, table of streets, total cost and new-lane km; maps `10_final`, `11_facilities_new` |
+| **7. Expand** | Turns each chosen link back into its street edges with `pred`, and sets $x_e = 1$. A street shared by two links is counted once. Lists street names per link. | chosen links, `pred` | $x_e$, table of streets, network cost and new-lane km; maps `10_final`, `11_facilities_new` |
 
 ## The network (Step 2)
 
@@ -109,6 +110,8 @@ Any edge that matches `TOP_OSM` or `TOP_GIS` is put in the `top` class, so it al
 | $c_e$ (`c`) | Cost: $c_e = w_e\, l_e\, (1 + \alpha\, g_e)$. |
 | `steep` | True if $g_e > G_{max}$ and $w_e > 0$, meaning new lane is not allowed here. |
 | `name`, `facility`, `wkt` | OSM street name, OSM bike tag and the line geometry used for drawing. |
+
+**Dead-end connectors (`ACCESS_M`).** Some trails stop a few meters short of a street because the link between them is missing from the OSM data. At the end of `build_network`, every top-quality node with only one edge in the whole graph (a dead end) gets one straight connector edge to the closest street node within `ACCESS_M` (15 m) that it isn't already joined to. A connector is named `(connector)` and costs its length like a new lane ($w_e$ = `WEIGHTS["none"]`, $g_e = 0$). Only dead ends get connectors, so a trail running beside a street behind a fence, or under a bridge, is not joined to that street. The notebook prints each connector with its length and location so you can check it. With the current settings, OSM gets 130 connectors and GIS gets 85.
 
 ## How pieces are defined (Step 3)
 
@@ -194,20 +197,21 @@ Before solving, the cell checks that every piece can still reach the root throug
 | Variable | Meaning |
 |---|---|
 | $x_e$ (`x_e`) | 1 if street edge $e$ is on the path of any chosen link, 0 if not. It is stored per edge, so a street shared by two links is counted once. |
-| `link_table` | One row per chosen link: the pieces it joins, its cost, its meters of new lane and the street names it follows in order. |
+| `link_table` | One row per chosen link: the pieces it joins, its cost in cost units, its meters of new lane and the street names it follows in order. |
 
 The cell reports three numbers:
 
 ```math
-\text{tree objective} = \sum_{(a,b) \in L} c_{ab}\, x_{ab}
+\text{tree cost} = \sum_{(a,b) \in L} c_{ab}\, x_{ab}
 \qquad
-\text{total cost} = \sum_{e \in E} c_e\, x_e
+\text{network cost} = \sum_{e \in E} c_e\, x_e
 \qquad
 \text{new lane} = \sum_{e \in E:\ w_e > 0} l_e\, x_e
 ```
 
-- The **total cost** is at most the tree objective, because shared streets are counted only once.
-- **New lane** is the length of built edges that are not already free. With fractional weights (for example painted = 0.5) it differs from the total cost, and it includes painted lanes that would be upgraded.
+- The **tree cost** is the Step 6 objective, the sum of the chosen link costs. If two links run along the same street, that street is counted twice. In cost units.
+- The **network cost** adds up $c_e$ over the built streets, counting each street once. So it can only be equal to or lower than the tree cost. This is the real cost of the final network. In cost units.
+- **New bike lane** is the real length, in km, of the built streets that are not already free ($w_e > 0$). It includes painted lanes that would be upgraded. It differs from the network cost because of fractional weights (for example painted = 0.5) and the hill factor.
 
 Two maps are drawn:
 
@@ -297,12 +301,16 @@ References:
 
 ## Current results
 
-These use the default top-quality lists (trails, designated/off-street paths and protected lanes), the current `WEIGHTS` (painted 0.5, everything else not top 1), `ALPHA = 0`, no grade cap, `MIN_PIECE_M = 500` and `MERGE_M = 20`.
+These use the default top-quality lists (trails, designated/off-street paths and protected lanes), the current `WEIGHTS` (painted 0.5, everything else not top 1), no grade cap, `MIN_PIECE_M = 500`, `MERGE_M = 20` and `ACCESS_M = 15`. Maps for each run are in `model/rev2_maps/alpha0/` and `model/rev2_maps/alpha20/`.
 
-| `SOURCE` | Pieces $k$ | Links built | Tree cost $\sum c_{ab} x_{ab}$ | Cost after expand $\sum c_e x_e$ | Built edges with $w_e > 0$ |
-|---|---|---|---|---|---|
-| OSM | 37 | 36 | 23.7 km | 23.6 km | 28.4 km |
-| GIS | 34 | 33 | 19.9 km | 19.7 km | 24.0 km |
+| `SOURCE` | `ALPHA` | Pieces $k$ | Links built | Tree cost $\sum c_{ab} x_{ab}$ (cost units) | Network cost $\sum c_e x_e$ (cost units) | New bike lane, $w_e > 0$ (km) |
+|---|---|---|---|---|---|---|
+| OSM | 0 | 37 | 36 | 21.9 | 21.7 | 26.6 |
+| GIS | 0 | 34 | 33 | 19.9 | 19.7 | 24.0 |
+| OSM | 20 | 37 | 36 | 39.8 | 39.6 | 30.9 |
+| GIS | 20 | 34 | 33 | 37.5 | 37.3 | 27.5 |
+
+With `ALPHA = 20`, the hill penalty roughly doubles the cost, but the new lane gets only 3.5 to 4.3 km longer. The dead-end connectors lowered the OSM tree cost at `ALPHA = 0` from 23.7 to 21.9, mostly by giving trails such as the Arboretum trail a short way out at their far end.
 
 All runs solve to optimality. Adding paths and protected lanes to the top lists raises the cost, compared with trails only. Those facilities were already free to ride, but now every stretch of them 500 m or longer is a piece that must be connected.
 
@@ -328,7 +336,7 @@ The earlier model, `model/connect_network.ipynb` (methods A, B and C, with resul
 | Path | What it is |
 |---|---|
 | `model/model_rev2.ipynb` | The current model (this README) |
-| `model/rev2_maps/` | Maps saved by the notebook |
+| `model/rev2_maps/alpha0/`, `model/rev2_maps/alpha20/` | Maps saved by the notebook, one folder per `ALPHA` |
 | `model/connect_network.ipynb`, `model/results/` | Earlier model and its results |
 | `trail_connectivity.ipynb` | Original straight-line version |
 | `scripts/seattle_bike_osm.py` | Downloads the OSM data |
