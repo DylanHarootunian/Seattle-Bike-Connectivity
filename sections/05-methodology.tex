@@ -1,0 +1,28 @@
+\section{Methodology}
+
+\subsection{Problem Definition}
+\todo{Pieces (terminals): connected runs of top-quality facilities at least 500 m long. Goal: the cheapest set of new street links joining all pieces. This is a Steiner tree problem on the street graph.}
+
+\subsection{Edge Costs}
+Each street edge $e$ costs its length $l_e$, times a treatment weight $w_e$ for what is already on the street, times a hill factor (\cref{eq:edge-cost}):
+\begin{equation}
+c_e = w_e \, l_e \, (1 + \alpha \, g_e), \qquad g_e = \frac{\lvert z_i - z_j \rvert}{l_e}
+\label{eq:edge-cost}
+\end{equation}
+where $g_e$ is the grade of the edge between nodes $i$ and $j$ with elevations $z_i$ and $z_j$, and $\alpha$ is the hill penalty.
+
+\subsection{Optimization Model}
+Let $P$ be the set of $k$ pieces with root $r$, $L$ the candidate links between pieces, and $A$ both directions of every link. The binary variable $x_{ab}$ is 1 if link $(a,b)$ is built, and $f_{ab}\ge 0$ is a flow used only to force connectivity. The model is
+\begin{align}
+\min_{x,f}\quad & \sum_{(a,b)\in L} c_{ab}\,x_{ab} \label{eq:obj}\\
+\text{s.t.}\quad
+& \sum_{(i,p)\in A} f_{ip} - \sum_{(p,j)\in A} f_{pj} = 1 && \forall\, p\in P,\ p\neq r \label{eq:flow}\\
+& \sum_{(i,r)\in A} f_{ir} - \sum_{(r,j)\in A} f_{rj} = -(k-1) \label{eq:root}\\
+& f_{ab} + f_{ba} \le (k-1)\,x_{ab} && \forall\,(a,b)\in L \label{eq:link}\\
+& \sum_{(a,b)\in L} x_{ab} = k-1 \label{eq:tree}\\
+& x_{ab}\in\{0,1\},\quad f_{ab}\ge 0 \label{eq:domain}
+\end{align}
+\todo{Explain each constraint in one sentence; grade cap if used.}
+
+\subsection{Solution Approach}
+\todo{Mehlhorn approach: multi-source Dijkstra, candidate links between neighboring regions, MST solved in Pyomo with Gurobi, expand links back to streets. Approximation guarantee $2(1-1/\ell)$.}

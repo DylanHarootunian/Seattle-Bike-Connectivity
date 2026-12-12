@@ -1,0 +1,102 @@
+% =====================================================================
+% trb-format.tex  --  TRB / Transportation Research Record manuscript
+% formatting, matched to the course sample (Report-Template.docx).
+% You should not need to edit this file. Write in sections/*.tex.
+% =====================================================================
+
+% ---- Page and font: US Letter, 1 in margins, Times, 11 pt, single spaced
+\usepackage[letterpaper,margin=1in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}            % Times New Roman look for text and math
+\usepackage[scaled=0.92]{helvet} % sans font (line numbers)
+\usepackage{courier}             % typewriter font
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\setlength{\parindent}{0.5in}    % 0.5 in first-line indent
+\setlength{\parskip}{0pt}        % no space between paragraphs
+\raggedbottom
+
+% ---- Packages carried over from the team's main.tex
+\usepackage{graphicx}
+\usepackage{booktabs,makecell,multirow,array,tabularx}
+\usepackage{subcaption}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage[table]{xcolor}
+\usepackage{url}
+
+% ---- Line numbers on every page, restarting each page (as in the sample)
+\usepackage[pagewise]{lineno}
+\renewcommand{\linenumberfont}{\normalfont\footnotesize\sffamily}
+\setlength{\linenumbersep}{0.25in}
+
+% ---- Running header and page number
+% Header: authors in italics, top left.  Footer: page number, centered.
+% Neither appears on the title page.
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\itshape\trbrunningauthors}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+% ---- Headings (unnumbered)
+% Level 1: BOLD CAPS.  Level 2: Bold Title Case.  Level 3: Italic.
+% A blank line before each heading, none after.
+\usepackage{titlesec}
+\setcounter{secnumdepth}{0}
+\titleformat{\section}{\normalfont\bfseries}{}{0pt}{\MakeUppercase}
+\titleformat{\subsection}{\normalfont\bfseries}{}{0pt}{}
+\titleformat{\subsubsection}{\normalfont\itshape}{}{0pt}{}
+\titlespacing{\section}{0pt}{\baselineskip}{0pt}        % next paragraph indented
+\titlespacing*{\subsection}{0pt}{\baselineskip}{0pt}    % next paragraph flush left
+\titlespacing*{\subsubsection}{0pt}{\baselineskip}{0pt}
+
+% ---- Captions: "Figure 1 Caption" below figures, "TABLE 1 Title" above
+% tables, both bold and flush left.
+\usepackage{caption}
+\captionsetup{font=bf,labelsep=space,justification=raggedright,
+              singlelinecheck=false,skip=6pt}
+\captionsetup[table]{position=top}
+\renewcommand{\figurename}{Figure}
+\renewcommand{\tablename}{TABLE}
+
+% ---- Citations: numbered in order of first citation, number in italics
+% inside upright parentheses, e.g. (1), (4--8), (2, 6--10).
+\usepackage[numbers,round,sort&compress]{natbib}
+\renewcommand{\citenumfont}[1]{\textit{#1}}
+\renewcommand{\bibnumfmt}[1]{#1.}
+\setlength{\bibsep}{\baselineskip}                    % blank line between references
+\renewcommand{\bibsection}{\newpage\section*{References}}
+\newcommand{\parencite}[2][]{\if\relax\detokenize{#1}\relax\citep{#2}\else\citep[#1]{#2}\fi}
+\newcommand{\textcite}[1]{\citet{#1}}
+
+% ---- Cross references: write \cref{fig:x} to get "Figure 1" in bold,
+% as the sample does for (Figure 1), (Table 1) and Equation 1.
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\crefformat{figure}{#2\textbf{Figure~#1}#3}
+\Crefformat{figure}{#2\textbf{Figure~#1}#3}
+\crefformat{table}{#2\textbf{Table~#1}#3}
+\Crefformat{table}{#2\textbf{Table~#1}#3}
+\crefformat{equation}{#2\textbf{Equation~#1}#3}
+\Crefformat{equation}{#2\textbf{Equation~#1}#3}
+\crefmultiformat{figure}{\textbf{Figures~#2#1#3}}{ and~#2\textbf{#1}#3}{, #2\textbf{#1}#3}{, and~#2\textbf{#1}#3}
+\newcommand{\pcref}[1]{(\cref{#1})}
+
+% ---- Title page and abstract helpers (used in sections/00-titlepage.tex
+% and sections/01-abstract.tex)
+\newcommand{\trbrunningauthors}{Author, Author, and Author}
+\newcommand{\runningauthors}[1]{\renewcommand{\trbrunningauthors}{#1}}
+% \trbauthor{Name}{line 1 \\ line 2 \\ Email: ...}
+\newcommand{\trbauthor}[2]{\par\noindent\textbf{#1}\\#2\par\vspace{\baselineskip}}
+\newenvironment{trbabstract}{\noindent{\fontsize{12}{14}\selectfont\bfseries ABSTRACT}\par\noindent\ignorespaces}{\par}
+\newcommand{\keywords}[1]{\par\noindent\textbf{Keywords:} #1\par}
+
+% ---- Team comment colors (from main.tex)
+\newcommand{\todo}[1]{\textcolor{red}{#1}}
+\newcommand{\dylan}[1]{\textcolor{teal}{#1}}
+\newcommand{\sophia}[1]{\textcolor{magenta}{#1}}
+\newcommand{\mz}[1]{\textcolor{green!50!black}{#1}}
+\newcommand{\andrew}[1]{\textcolor{brown}{#1}}
