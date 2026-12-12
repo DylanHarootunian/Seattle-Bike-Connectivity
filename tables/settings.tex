@@ -1,0 +1,19 @@
+\begin{table}[!htbp]
+\centering
+\caption{Model Settings}
+\label{tab:settings}
+\begin{tabular}{lll}
+\toprule
+\textbf{Setting} & \textbf{Description} & \textbf{Value} \\
+\midrule
+SOURCE    & Data source for pieces        & OSM or GIS \\
+WEIGHTS   & Cost multiplier by facility   & \cref{tab:weights} \\
+ALPHA     & Slope penalty                 & 0 / 20 \\
+MAX\_GRADE & Steepest street allowed      & None \\
+MIN\_PIECE & Minimum piece length         & 500 m \\
+MERGE\_M  & Gap merged between pieces     & 20 m \\
+ACCESS\_M & Dead-end connector length     & 20 m \\
+SNAP\_M   & GIS-to-OSM snap tolerance     & 15 m \\
+\bottomrule
+\end{tabular}
+\end{table}

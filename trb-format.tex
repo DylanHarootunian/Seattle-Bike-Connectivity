@@ -18,12 +18,16 @@
 
 % ---- Packages carried over from the team's main.tex
 \usepackage{graphicx}
+\graphicspath{{figures/}{../model/rev2_maps/}{model/rev2_maps/}}
 \usepackage{booktabs,makecell,multirow,array,tabularx}
 \usepackage{subcaption}
 \usepackage{placeins}
 \usepackage{float}
 \usepackage[table]{xcolor}
 \usepackage{url}
+
+
+
 
 % ---- Line numbers on every page, restarting each page (as in the sample)
 \usepackage[pagewise]{lineno}
@@ -71,6 +75,21 @@
 \newcommand{\parencite}[2][]{\if\relax\detokenize{#1}\relax\citep{#2}\else\citep[#1]{#2}\fi}
 \newcommand{\textcite}[1]{\citet{#1}}
 
+%----- code blocks -----%
+\usepackage{listings}
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  commentstyle=\color{gray},
+  stringstyle=\color{teal},
+  keywordstyle=\color{blue},
+  columns=fullflexible,
+  breaklines=true,
+  frame=single,
+  showstringspaces=false
+}
+
+
 % ---- Cross references: write \cref{fig:x} to get "Figure 1" in bold,
 % as the sample does for (Figure 1), (Table 1) and Equation 1.
 \usepackage{hyperref}
@@ -82,6 +101,8 @@
 \Crefformat{table}{#2\textbf{Table~#1}#3}
 \crefformat{equation}{#2\textbf{Equation~#1}#3}
 \Crefformat{equation}{#2\textbf{Equation~#1}#3}
+\crefformat{lstlisting}{#2\textbf{Listing~#1}#3}
+\Crefformat{lstlisting}{#2\textbf{Listing~#1}#3}
 \crefmultiformat{figure}{\textbf{Figures~#2#1#3}}{ and~#2\textbf{#1}#3}{, #2\textbf{#1}#3}{, and~#2\textbf{#1}#3}
 \newcommand{\pcref}[1]{(\cref{#1})}
 
@@ -100,3 +121,21 @@
 \newcommand{\sophia}[1]{\textcolor{magenta}{#1}}
 \newcommand{\mz}[1]{\textcolor{green!50!black}{#1}}
 \newcommand{\andrew}[1]{\textcolor{brown}{#1}}
+
+% Side-by-side OSM / SDOT GIS maps: \mappair{file-prefix}{caption}{label}
+\newcommand{\mappair}[3]{%
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[t]{0.44\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{model/rev2_maps/alpha20/#1_OSM.png}
+  \caption{OSM}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.44\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{model/rev2_maps/alpha20/#1_GIS.png}
+  \caption{SDOT GIS}
+\end{subfigure}
+\caption{#2}
+\label{#3}
+\end{figure}}

@@ -1,0 +1,18 @@
+\begin{table}[!htbp]
+\centering
+\caption{Facility Weights by Class}
+\label{tab:weights}
+\begin{tabular}{llc}
+\toprule
+\textbf{Class} & \textbf{Examples (OSM / SDOT)} & \textbf{Weight} \\
+\midrule
+Top quality & Pieces (trails, paths, protected) & 0.0 \\
+Path        & Off-street path / BKF-OFFST & 0.0 \\
+Protected   & Protected track / BKF-PBL & 0.0 \\
+Painted     & Painted lane / BKF-BL, BBL, CLMB & 0.5 \\
+Greenway    & Designated road / BKF-NGW & 1.0 \\
+Sharrow     & Sharrow / none & 1.0 \\
+None        & Plain street & 1.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
