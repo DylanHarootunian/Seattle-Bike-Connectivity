@@ -1,0 +1,258 @@
+% =============================================================================
+%  TRB (Transportation Research Board) paper template -- LaTeX version
+%  Converted from the TRB Word template. Compiles with pdfLaTeX on Overleaf.
+%  References live in references.bib and are formatted by trb.bst (BibTeX).
+% =============================================================================
+\documentclass[11pt,letterpaper]{article}
+
+% ----- Page layout: US Letter, 1 in margins, header/footer 0.5 in from edge ---
+\usepackage[letterpaper,margin=1in,headheight=15pt,headsep=0.29in,footskip=0.5in]{geometry}
+
+% ----- Fonts: Times New Roman equivalent for text and math --------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+% Alternative with finer math typesetting (swap for the line above if you like):
+% \usepackage{newtxtext,newtxmath}
+
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{cite}
+\usepackage[pagewise]{lineno}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+
+% ----- Running head: edit the author names here -------------------------------
+\newcommand{\runningauthors}{Author, Author, and Author}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\fontsize{12}{14}\selectfont\itshape\runningauthors}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+% ----- Body text: single spaced, 0.5 in first-line indent, left aligned -------
+% (Delete \raggedright below if you prefer justified text.)
+\raggedright
+\setlength{\parindent}{0.5in}
+\setlength{\parskip}{0pt}
+
+% ----- Line numbers, restarting on every page ---------------------------------
+\renewcommand{\linenumberfont}{\normalfont\small\sffamily}
+\setlength{\linenumbersep}{0.3in}
+
+% ----- Headings ---------------------------------------------------------------
+%  Level 1: BOLD CAPS    Level 2: Bold    Level 3: Italic    (all unnumbered)
+\setcounter{secnumdepth}{0}
+\titleformat{\section}{\normalfont\normalsize\bfseries}{}{0pt}{\MakeUppercase}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{}{0pt}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\itshape}{}{0pt}{}
+\titlespacing{\section}{0pt}{\baselineskip}{0pt}        % text after is indented
+\titlespacing*{\subsection}{0pt}{\baselineskip}{0pt}    % text after is flush left
+\titlespacing*{\subsubsection}{0pt}{\baselineskip}{0pt}
+
+% ----- Captions: "Figure 1 Caption" below figures, "TABLE 1 Caption" above tables
+\captionsetup{font={bf,normalsize},labelsep=space,justification=raggedright,
+              singlelinecheck=false,skip=\baselineskip}
+\captionsetup[table]{name=TABLE,position=top,skip=0.5\baselineskip}
+\captionsetup[figure]{name=Figure,position=bottom}
+\setlength{\textfloatsep}{\baselineskip}
+\setlength{\intextsep}{\baselineskip}
+\renewcommand{\arraystretch}{1.05}
+
+% ----- Citations: italic numbers in parentheses, e.g. (1), (4-8), (2, 6-10) ---
+\renewcommand{\citeleft}{(}
+\renewcommand{\citeright}{)}
+\renewcommand{\citeform}[1]{\textit{#1}}
+\renewcommand{\citepunct}{\textit{,} }
+\renewcommand{\citedash}{\textit{--}}
+
+% ----- Reference list: "1. Author ..." flush left, blank line between entries -
+\makeatletter
+\renewcommand{\@biblabel}[1]{#1.}
+\renewenvironment{thebibliography}[1]{%
+  \section{References}%
+  \list{\@biblabel{\@arabic\c@enumiv}}{%
+    \usecounter{enumiv}%
+    \setlength{\leftmargin}{0pt}\setlength{\labelwidth}{0pt}%
+    \setlength{\itemindent}{\labelsep}%
+    \setlength{\itemsep}{\baselineskip}\setlength{\parsep}{0pt}\setlength{\topsep}{0pt}%
+    \let\p@enumiv\@empty \renewcommand{\theenumiv}{\@arabic\c@enumiv}}%
+  \sloppy\clubpenalty4000\widowpenalty4000\sfcode`\.\@m}
+  {\endlist}
+\makeatother
+
+% =============================================================================
+\begin{document}
+\linenumbers
+
+% ----------------------------- TITLE PAGE ------------------------------------
+\thispagestyle{empty}
+\begingroup
+\setlength{\parindent}{0pt}
+
+{\fontsize{12}{14}\selectfont\bfseries Title of TRB Paper Format Example\par}
+\vspace{\baselineskip}
+
+\textbf{Academic Author Name}\\
+Department of XXX\\
+Institution Name, City, State or Country, and Postcode\\
+Email: author@university.edu\par
+\vspace{\baselineskip}
+
+\textbf{Public Sector Author Name}\\
+Position\\
+XXStateXX Department of Transportation\\
+Department (if applicable)\\
+City, State or Country, Postcode\\
+Email: abc@dot.gov\par
+\vspace{\baselineskip}
+
+\textbf{Private Practitioner Author Name}\\
+Position\\
+Company\\
+City, State or Country, Postcode\\
+Email: enj@abc.com\par
+\vspace{\baselineskip}
+
+{\fontsize{9}{11}\selectfont Word Count: 2465 words + 1 table (250 words per table) = 2,715 words\par}
+\vspace{2\baselineskip}
+
+{\fontsize{10}{12}\selectfont\itshape Submitted [Submission Date]\par}
+
+\endgroup
+\clearpage
+
+% ------------------------- ABSTRACT AND KEYWORDS -----------------------------
+\section{Abstract}
+\noindent The Abstract should be a stand-alone summary of the contents of the paper, equaling 250 words or less. It should present the primary objectives and scope of the study, techniques, methods or approaches briefly described and a concise summary of findings and/or conclusions reached.
+
+\noindent \textbf{Keywords:} Format Example, Guide, Keyword, Keyword
+\clearpage
+
+% ------------------------------- MAIN TEXT -----------------------------------
+\section{Introduction}
+
+Sed efficitur magna nisl, id aliquet leo molestie et. Quisque vestibulum imperdiet neque, id cursus felis rutrum et. Duis porttitor nisl arcu, sit amet varius justo convallis vitae. Maecenas pretium ullamcorper massa sed volutpat. Duis libero augue, porttitor sed magna quis, ultrices molestie magna. Nam in orci in dolor accumsan rhoncus ut et leo. Phasellus rutrum enim ut purus lacinia, eget faucibus odio fermentum. Vivamus at dolor ante. Suspendisse porttitor diam in diam condimentum, et commodo diam semper. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas. Cras condimentum eget neque sit amet condimentum. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas.
+
+Morbi dictum placerat erat ac tempor. Pellentesque elementum accumsan quam. Integer ultricies feugiat placerat. Morbi quis eros et augue iaculis auctor. Aliquam rhoncus lacus ut tortor egestas, in luctus nisl semper. Quisque ultrices sapien turpis, at aliquam est sodales sit amet. Nulla congue risus in ligula aliquam cursus. Sed vel augue consequat orci mollis aliquet nec non arcu. Sed scelerisque quam elementum, maximus tortor ut, suscipit arcu. Sed a neque sodales, rhoncus massa vel, imperdiet augue. Ut porttitor urna urna. In suscipit, tortor non pulvinar dignissim, sem nisi aliquet urna, at ullamcorper metus nisl sit amet mauris. Maecenas tempor, augue quis gravida suscipit, tortor nulla euismod turpis, at sagittis leo nisi quis justo. Etiam placerat massa aliquam elit sodales sagittis. Ut ut elementum velit. Ut nec feugiat urna.
+
+\section{Methods}
+
+Mauris scelerisque maximus viverra. Proin sagittis faucibus viverra. Ut et tellus eros. Mauris sollicitudin porttitor enim vel congue. Quisque dictum ornare posuere. Fusce malesuada rhoncus nisl sit amet rutrum. Vivamus posuere elit dui, eu scelerisque urna interdum sed. Suspendisse potenti. Nulla vel massa non diam dignissim tristique. \cite{dewan2018}. Aenean non tempus orci. Aliquam lobortis posuere nisi a imperdiet.
+
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi dictum placerat erat ac tempor. Pellentesque elementum accumsan quam. Integer ultricies feugiat placerat. Morbi quis eros et augue iaculis auctor. Aliquam rhoncus lacus ut tortor egestas, in luctus nisl semper. Quisque ultrices sapien turpis, at aliquam est sodales sit amet. Nulla congue risus in ligula aliquam cursus. Sed vel augue consequat orci mollis aliquet nec non arcu. Sed scelerisque quam elementum, maximus tortor ut, suscipit arcu. Sed a neque sodales, rhoncus massa vel, imperdiet augue. Ut porttitor urna urna. In suscipit, tortor non pulvinar dignissim, sem nisi aliquet urna, at ullamcorper metus nisl sit amet mauris. Maecenas tempor, augue quis gravida suscipit, tortor nulla euismod turpis, at sagittis leo nisi quis justo. Etiam placerat massa aliquam elit sodales sagittis. Ut ut elementum velit. Ut nec feugiat urna.
+
+Mauris scelerisque maximus viverra. Proin sagittis faucibus viverra. Ut et tellus eros. Mauris sollicitudin porttitor enim vel congue. Quisque dictum ornare posuere. Fusce malesuada rhoncus nisl sit amet rutrum. Vivamus posuere elit dui, eu scelerisque urna interdum sed. Suspendisse potenti. Nulla vel massa non diam dignissim tristique.
+
+Aenean non tempus orci. Aliquam lobortis posuere nisi a imperdiet. Donec a sem lectus. Vestibulum at malesuada lectus. Quisque eu tortor vulputate purus vestibulum tincidunt non in ante. Fusce quis lacinia dolor, quis tempor dolor. Proin eget tellus metus. Phasellus maximus feugiat gravida. Etiam quis libero id lacus bibendum interdum. Morbi et pretium lorem. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia Curae; Vivamus venenatis suscipit sagittis. Duis rhoncus neque eget mauris sagittis, sit amet elementum ligula auctor.
+
+Nunc facilisis consectetur blandit. Donec lacinia dapibus diam eu congue. Curabitur porta felis neque, in iaculis dolor efficitur quis. Nulla nec nisi metus. Quisque mollis, enim vitae dapibus rhoncus, ex ipsum euismod metus, ultrices pharetra est augue et augue. Fusce et orci ut augue rutrum tempor. Quisque aliquet molestie nulla nec rhoncus. Mauris quis ante sem. Donec at finibus velit. Pellentesque commodo maximus nulla, in faucibus nisl vestibulum sed. Cras vitae sodales sem. Morbi iaculis eros diam, ac rutrum nibh commodo id. Maecenas vestibulum sem nibh. Donec vel vestibulum tortor, a cursus diam.
+
+Duis ut turpis maximus, semper sapien in, elementum metus. Proin sit amet sem sit amet tortor blandit dapibus. Nam fringilla nunc quis nisl faucibus laoreet. Nam eu elit laoreet, iaculis sem quis, rhoncus libero \cite{dawley2018}. Aliquam maximus nisi risus, a ultricies nunc auctor sit amet. Donec id dui in mi malesuada volutpat. Donec vel mi id mi congue convallis eget et nibh. Fusce orci magna, tempus quis orci maximus, consectetur pellentesque magna. Curabitur volutpat pellentesque bibendum. Sed dignissim, metus maximus semper faucibus, libero elit ornare massa, tempor sagittis orci nibh et diam. Cras nec tristique dolor, quis iaculis metus. Vestibulum vitae diam imperdiet, feugiat diam egestas, egestas ex. Interdum et malesuada fames ac ante ipsum primis in faucibus. Donec sagittis pretium mauris, vel aliquet tellus consectetur a. Aenean sed leo nec nibh sollicitudin fermentum a non erat. Morbi sodales sagittis massa, ac ultrices magna aliquet vel.
+
+\subsection{Level 2 Header}
+
+Quisque ultrices sapien turpis, at aliquam est sodales sit amet. Nulla congue risus in ligula aliquam cursus. Sed vel augue consequat orci mollis aliquet nec non arcu. Sed scelerisque quam elementum, maximus tortor ut, suscipit arcu. Sed a neque sodales, rhoncus massa vel, imperdiet augue. Ut porttitor urna urna. In suscipit, tortor non pulvinar dignissim, sem nisi aliquet urna, at ullamcorper metus nisl sit amet mauris. Maecenas tempor, augue quis gravida suscipit, tortor nulla euismod turpis, at sagittis leo nisi quis justo. Etiam placerat massa aliquam elit sodales sagittis. Ut ut elementum velit. Ut nec feugiat urna.
+
+\subsubsection{Level 3 Header}
+
+Fusce malesuada rhoncus nisl sit amet rutrum. Vivamus posuere elit dui, eu scelerisque urna interdum sed \cite{ghiasi2017}. Etiam quis libero id lacus bibendum interdum. Morbi et pretium lorem \cite{sansalone2018,newland1998,morcous2016,fhwa2003,vonquintus2002}. Quisque mollis, enim vitae dapibus rhoncus, ex ipsum euismod metus, ultrices pharetra est augue et augue. Fusce et orci ut augue rutrum tempor. Quisque aliquet molestie nulla nec rhoncus. Mauris quis ante sem. Donec at finibus velit. Pellentesque commodo maximus nulla, in faucibus nisl vestibulum sed \cite{dawley2018,morcous2016,fhwa2003,vonquintus2002,shunk1992,corbett2018}. Duis ut turpis maximus, semper sapien in, elementum metus (\textbf{Figure~\ref{fig:example}}), amet sem sit amet tortor blandit.
+
+\begin{figure}[!htb]
+  \includegraphics[width=5.28in]{figures/figure1.jpg}
+  \caption{Caption for figure}
+  \label{fig:example}
+\end{figure}
+
+Maecenas pretium ullamcorper massa sed volutpat. Duis libero augue, porttitor sed magna quis, ultrices molestie magna. Nam in orci in dolor accumsan rhoncus ut et leo. Phasellus rutrum enim ut purus lacinia, eget faucibus odio fermentum. Vivamus at dolor ante. Suspendisse porttitor diam in diam condimentum, et commodo diam semper. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas. Cras condimentum eget neque sit amet condimentum. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas.
+
+\section{Results}
+
+Nulla eu urna et erat bibendum venenatis sit amet sed sem. Nam quis quam tempor, placerat turpis a, imperdiet ante. Integer eleifend aliquam magna quis viverra. Nulla consequat sem vitae mi lacinia maximus. Fusce id ullamcorper nibh. Mauris sagittis, nunc et laoreet condimentum, lectus leo bibendum nisi, eu posuere nulla nisl non libero. Suspendisse libero sapien, fringilla a sagittis eu, venenatis a lacus. Proin id elementum metus. Cras dolor libero, dignissim in magna vitae, tincidunt porta tortor. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia Curae; Ut pretium dignissim nisi, in laoreet metus rhoncus quis. Curabitur pulvinar scelerisque ligula in malesuada.
+
+Proin ut lacus in diam aliquet ultrices a eu neque. Fusce nec maximus elit, tempus ultrices sem. Cras vitae mi commodo, placerat justo a, gravida est. Sed gravida justo velit, et pharetra sem placerat in. Vivamus laoreet interdum magna eget luctus. Morbi volutpat pellentesque libero. Praesent aliquet ex nisl, et commodo tortor convallis tincidunt. Vivamus commodo arcu non vulputate hendrerit. Proin vel eleifend massa. Cras ultricies velit non auctor malesuada. Donec ultrices metus vel efficitur maximus.
+
+Sed eu lacus sit amet risus sodales pretium a ac ex. Donec gravida auctor efficitur. Curabitur maximus pellentesque mollis. Nam eu ante sit amet ex feugiat dictum eget eu nisl. Nunc libero sem, molestie at justo malesuada, vehicula fermentum quam. Maecenas hendrerit eget sem ut blandit. Nam sit amet dolor volutpat, sollicitudin mi iaculis, bibendum felis (\textbf{Table~\ref{tab:conversion}}).
+
+\begin{table}[!htb]
+  \caption{Measurement Conversion}
+  \label{tab:conversion}
+  \begin{tabular}{|p{2.45in}|p{0.95in}|p{2.55in}|}
+    \hline
+    \textbf{When You Know} & \textbf{Multiply by} & \textbf{To Find} \\ \hline
+     & & \\ \hline
+    \multicolumn{3}{|l|}{\textbf{Length}} \\ \hline
+    inches (in.) & 25.4 & millimeters (mm) \\ \hline
+    feet (ft) & 0.305 & meters (m) \\ \hline
+    yards (yd) & 0.914 & meters (m) \\ \hline
+    miles (mi) & 1.61 & kilometers (km) \\ \hline
+     & & \\ \hline
+    \multicolumn{3}{|l|}{\textbf{Area}} \\ \hline
+    square inches (in.\textsuperscript{2}) & 645.1 & millimeters squared (mm\textsuperscript{2}) \\ \hline
+    square feet (ft\textsuperscript{2}) & 0.093 & meters squared (m\textsuperscript{2}) \\ \hline
+    square yards (yd\textsuperscript{2}) & 0.836 & meters squared (m\textsuperscript{2}) \\ \hline
+    acres & 0.405 & hectares (ha) \\ \hline
+    square miles (mi\textsuperscript{2}) & 2.59 & kilometers squared (km\textsuperscript{2}) \\ \hline
+     & & \\ \hline
+    \multicolumn{3}{|l|}{\textbf{Volume}} \\ \hline
+    fluid ounces (fl oz) & 29.57 & milliliters (mL) \\ \hline
+    gallons (gal) & 3.785 & liters (L) \\ \hline
+    cubic feet (ft\textsuperscript{3}) & 0.028 & meters cubed (m\textsuperscript{3}) \\ \hline
+    cubic yards (yd\textsuperscript{3}) & 0.765 & meters cubed (m\textsuperscript{3}) \\ \hline
+  \end{tabular}
+\end{table}
+
+\section{Discussion}
+
+Nunc eros felis, dapibus eu nisl convallis, pellentesque facilisis sapien. Duis vel magna ac ligula rutrum volutpat. Donec sed malesuada ipsum. Morbi sed metus sem. Etiam bibendum posuere elementum. In a tempor mauris. Mauris congue in diam ac malesuada. Praesent sed dignissim erat. Mauris sagittis lectus nec ornare condimentum. Etiam est ante, tristique vitae tellus id, venenatis tincidunt tellus. In hac habitasse platea dictumst. Interdum et malesuada fames ac ante ipsum primis in faucibus. Donec quis pellentesque augue, ac elementum turpis. Quisque nec tristique nunc, in porttitor magna. Donec eget laoreet tortor, euismod aliquam felis.
+
+Donec libero velit, bibendum sit amet dignissim in, tempus vel lorem. Donec consectetur dui lorem, gravida eleifend metus blandit ut. Fusce metus lorem, volutpat sagittis orci id, lobortis semper lectus. Nunc eu erat porttitor, molestie elit nec, pharetra enim. Phasellus finibus risus at iaculis ornare. In hac habitasse platea dictumst. Suspendisse nec nulla in ante ultrices feugiat. Curabitur sed sodales ante. Donec nec gravida nibh, ac bibendum nulla.
+
+Nunc porttitor magna sed ultrices condimentum. Suspendisse in nisl condimentum, posuere metus eu, ullamcorper mi. Fusce rutrum ipsum at felis pharetra porttitor. In facilisis ultricies enim, quis consequat ante sodales eu. Mauris in nunc vitae purus lobortis dapibus id sed erat. Vestibulum id vestibulum nulla, ut egestas lectus. Pellentesque ipsum ex, porttitor nec mauris quis, interdum aliquet turpis. Nullam vel purus id eros suscipit ultricies. Maecenas augue dolor, sollicitudin eget laoreet nec, tempus ut massa. Vestibulum ligula tortor, varius sed justo sed, mollis sollicitudin nulla. Nam vitae dapibus ante. Donec non neque hendrerit, luctus urna et, tristique lacus. Phasellus eu enim eu dolor dignissim euismod sed vitae tortor. Proin massa massa, interdum nec turpis in, auctor venenatis felis. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque nec massa nulla \textbf{Equation~\ref{eq:hazard}}:
+
+\begin{equation}
+  \lambda_{qi}(t) = \lim_{\delta \to 0^{+}}
+    \frac{\operatorname{prob}\,[\,t+\delta > s_{qi} \geq t \mid s_{qi} \geq a\,]}{\delta}
+    = \lambda_{0i}(t)\exp(-\gamma' z_{qi}),
+  \label{eq:hazard}
+\end{equation}
+
+Sed eu lacus sit amet risus sodales pretium a ac ex. Donec gravida auctor efficitur. Curabitur maximus pellentesque mollis. Nam eu ante sit amet ex feugiat dictum eget eu nisl. Nunc libero sem, molestie at justo malesuada, vehicula fermentum quam. Maecenas hendrerit eget sem ut blandit. Nam sit amet dolor volutpat, sollicitudin mi iaculis, bibendum felis \textbf{Equation~\ref{eq:copula}}:
+
+\begin{equation}
+  J_i(v,\eta) = \Pr(v_{qi} < v,\ \eta_{qi} < \eta)
+    = \Pr[\,U_1 < F_i(v),\ U_2 < G(\eta)\,]
+    = C_\theta[\,u_1 = F_i(v),\ u_2 = G(\eta)\,]
+  \label{eq:copula}
+\end{equation}
+
+Donec libero velit, bibendum sit amet dignissim in, tempus vel lorem. Donec consectetur dui lorem, gravida eleifend metus blandit ut. Fusce metus lorem, volutpat sagittis orci id, lobortis semper lectus. Nunc eu erat porttitor, molestie elit nec, pharetra enim. Phasellus finibus risus at iaculis ornare. In hac habitasse platea dictumst. Suspendisse nec nulla in ante ultrices feugiat. Curabitur sed sodales ante. Donec nec gravida nibh, ac bibendum nulla.
+
+Nunc porttitor magna sed ultrices condimentum. Suspendisse in nisl condimentum, posuere metus eu, ullamcorper mi. Fusce rutrum ipsum at felis pharetra porttitor. In facilisis ultricies enim, quis consequat ante sodales eu. Mauris in nunc vitae purus lobortis dapibus id sed erat. Vestibulum id vestibulum nulla, ut egestas lectus. Pellentesque ipsum ex, porttitor nec mauris quis, interdum aliquet turpis. Nullam vel purus id eros suscipit ultricies. Maecenas augue dolor, sollicitudin eget laoreet nec, tempus ut massa. Vestibulum ligula tortor, varius sed justo sed, mollis sollicitudin nulla. Nam vitae dapibus ante. Donec non neque hendrerit, luctus urna et, tristique lacus. Phasellus eu enim eu dolor dignissim euismod sed vitae tortor. Proin massa massa, interdum nec turpis in, auctor venenatis felis. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque nec massa nulla.
+
+\section{Conclusions}
+
+Nulla eu urna et erat bibendum venenatis sit amet sed sem. Nam quis quam tempor, placerat turpis a, imperdiet ante. Integer eleifend aliquam magna quis viverra. Nulla consequat sem vitae mi lacinia maximus. Fusce id ullamcorper nibh. Mauris sagittis, nunc et laoreet condimentum, lectus leo bibendum nisi, eu posuere nulla nisl non libero. Suspendisse libero sapien, fringilla a sagittis eu, venenatis a lacus. Proin id elementum metus. Cras dolor libero, dignissim in magna vitae, tincidunt porta tortor. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia Curae; Ut pretium dignissim nisi, in laoreet metus rhoncus quis. Curabitur pulvinar scelerisque ligula in malesuada.
+
+\section{Acknowledgments}
+
+Nunc eros felis, dapibus eu nisl convallis, pellentesque facilisis sapien. Duis vel magna ac ligula rutrum volutpat. Donec sed malesuada ipsum. Morbi sed metus sem. Etiam bibendum posuere elementum. In a tempor mauris. Mauris congue in diam ac malesuada. Praesent sed dignissim erat. Mauris sagittis lectus nec ornare condimentum. Etiam est ante, tristique vitae tellus id, venenatis tincidunt tellus. In hac habitasse platea dictumst. Interdum et malesuada fames ac ante ipsum primis in faucibus. Donec quis pellentesque augue, ac elementum turpis. Quisque nec tristique nunc, in porttitor magna. Donec eget laoreet tortor, euismod aliquam felis.
+
+\section{Author Contributions}
+
+\noindent The authors confirm contribution to the paper as follows: study conception and design: X. Author, Y. Author; data collection: Y. Author; analysis and interpretation of results: X. Author, Y. Author. Z. Author; draft manuscript preparation: Y. Author. Z. Author. All authors reviewed the results and approved the final version of the manuscript.
+
+% ------------------------------ REFERENCES -----------------------------------
+% The Word template starts the references on a new page without line numbers.
+% Remove \nolinenumbers if you want them numbered as well.
+\clearpage
+\nolinenumbers
+\bibliographystyle{trb}      % trb.bst (in this project)
+\bibliography{references}  % references.bib
+
+\end{document}
