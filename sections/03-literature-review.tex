@@ -6,5 +6,8 @@
 \subsection{Network Design and Steiner Tree Methods}
 \todo{Minimum spanning trees \citep{kruskal1956}, the Steiner tree problem and its distance-network approximations \citep{kou1981,mehlhorn1988}; prior bike network design and gap-closing studies.}
 
+Connecting a set of terminals through a network at minimum cost is the Steiner tree problem, which is NP-hard \citep{karp1972}. Exact solutions are impractical for large street networks, so approximation algorithms are widely used. \citet{kou1981} showed that a minimum spanning tree over shortest paths between terminals costs at most twice the optimal Steiner tree, and \citet{mehlhorn1988} achieved the same bound faster by restricting candidate paths to those between neighboring shortest-path (Voronoi) regions.
+
+
 \subsection{Open Street Network Data}
 \todo{OpenStreetMap and OSMnx \citep{boeing2017} for building routable street graphs.}

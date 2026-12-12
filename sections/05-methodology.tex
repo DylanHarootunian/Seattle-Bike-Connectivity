@@ -175,6 +175,9 @@ into one network with no loops (\cref{fig:mst}).
 
 \mappair{9_mst}{Minimum spanning tree of candidate links.}{fig:mst}
 
+Because edges within a piece cost nothing, each piece can be contracted to a single terminal, and Steps 4--6 reproduce the algorithm of \citet{mehlhorn1988}. The resulting tree therefore costs at most $2(1 - 1/\ell)$ times the optimal Steiner tree, where $\ell$ is the number of leaves in the optimal tree.
+
+
 \subsection{Links to Lanes}
 The final step translates the selected links back onto the street
 network. Each link in the tree is expanded into the street edges along
